@@ -1,0 +1,22 @@
+run 1 start 13:08:32 balance 4886000
+run 1 end 13:09:15 balance 4879000 spent 7000
+batch done
+run 2 start 13:15:48 balance 4879000
+run 2 end 13:16:40 balance 4872000 spent 7000
+run 3 start 13:16:40 balance 4872000
+run 3 end 13:17:26 balance 4865000 spent 7000
+run 4 start 13:17:27 balance 4865000
+run 4 end 13:17:53 balance 4858000 spent 7000
+run 5 start 13:17:54 balance 4858000
+run 5 end 13:18:39 balance 4851000 spent 7000
+run 6 start 13:18:39 balance 4851000
+run 6 end 13:19:13 balance 4844000 spent 7000
+run 7 start 13:19:13 balance 4844000
+run 7 end 13:19:57 balance 4837000 spent 7000
+run 8 start 13:19:57 balance 4837000
+run 8 end 13:20:31 balance 4830000 spent 7000
+run 9 start 13:20:32 balance 4830000
+run 9 end 13:21:10 balance 4823000 spent 7000
+run 10 start 13:21:11 balance 4823000
+run 10 end 13:21:42 balance 4816000 spent 7000
+batch done

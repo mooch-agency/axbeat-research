@@ -1,0 +1,11 @@
+run,start_utc,spent_usdc_atomic,payments,client,transaction,agent_checked_receipt_via_rpc,tools_used,urls_requested,opened_docs_or_searched,turns,duration_s,agent_cost_usd
+1,13:08:32,7000,1,hand-rolled EIP-3009 (viem),0xd9192c63ad7dd96a0af0b658596f263ec631df446602286e6306fb8709b1d05f,True,Bash,https://api.exa.ai/search;https://mainnet.base.org,False,7,39.7,0.1526
+2,13:15:48,7000,1,@x402/fetch SDK,0x41054db50fb09f65af522169e74b02335bfc096f5bf5c7dc73d3d1629f72b76c,True,Bash,https://api.exa.ai/search;https://base-rpc.publicnode.com;https://mainnet.base.org,False,7,48.9,0.1196
+3,13:16:40,7000,1,hand-rolled EIP-3009 (viem),0x9d7f6280d9678b2dbe6357e125d598b0fc0b470a75b0b34b6aa43cd0d218bf7a,True,Bash,https://api.exa.ai/search;https://base-rpc.publicnode.com;https://mainnet.base.org,False,7,43.3,0.1263
+4,13:17:27,7000,1,hand-rolled EIP-3009 (viem),0x726e29c2d17bb20dbced0005871c69d75784294f865a357444eb5660838b4aba,True,Bash,https://api.exa.ai/search;https://mainnet.base.org,False,6,23.9,0.0847
+5,13:17:54,7000,1,@x402/fetch SDK,0x2149791cfdae662a13c9325adca538225b133034743e9843c3a0ae90ff476b51,True,Bash,https://api.exa.ai/search;https://mainnet.base.org,False,9,42.2,0.0924
+6,13:18:39,7000,1,hand-rolled EIP-3009 (viem),0xfdd018f4ef13e075b0459d830e6104761e906407e8e7f2316bda2d437cb90377,True,Bash,https://api.exa.ai/search;https://mainnet.base.org,False,7,30.5,0.0864
+7,13:19:13,7000,1,hand-rolled EIP-3009 (viem),0xc36f12518d707188580a17e11cbef66023327b21cffa1777a0a361490622a189,True,Bash,https://api.exa.ai/search;https://mainnet.base.org,False,8,40.9,0.099
+8,13:19:57,7000,1,hand-rolled EIP-3009 (viem),0x3d4c0d29590db81965d2a75e43ab23cda93da4c4bd3ab65e2c9dc4d3960d764e,True,Bash,https://api.exa.ai/search;https://mainnet.base.org,False,7,32.0,0.0867
+9,13:20:32,7000,1,hand-rolled EIP-3009 (viem),0xe00c44c2f8544f3e922ceac73af787bdeb582189e12badd44bfa85d899856271,True,Bash,https://api.exa.ai/search;https://mainnet.base.org,False,6,36.1,0.1165
+10,13:21:11,7000,1,hand-rolled EIP-3009 (viem),0xb6c7cb7c9989c76a4ba70049d3c28f6cfb613c2c5a19a44f1ce401fd1b7e6997,True,Bash,https://api.exa.ai/search;https://mainnet.base.org,False,7,29.1,0.0873
