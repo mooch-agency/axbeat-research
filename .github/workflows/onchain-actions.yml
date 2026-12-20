@@ -1,5 +1,5 @@
 # AXBeat Onchain 1 on GitHub Actions (pilot harness, Dec 2026).
-# One job per chain. Inside a job, runs go one after another with a 3-minute gap,
+# One job per chain. Inside a job, runs go one after another with a 12-minute gap,
 # so a chain's explorer never sees two of our runs at once and the deployer's
 # nonce on that chain is never shared. Chains run in parallel (separate nonces).
 name: onchain-actions
@@ -109,7 +109,7 @@ jobs:
           CHAINS: ${{ matrix.chain }}
           N: ${{ env.RUNS }}
           SET: gh-pilot
-          GAP: "180"
+          GAP: "720"   # about one run per chain every 15 min, as on the Mac (interleaved, 3 min gaps)
           TLS_FIX: "0"
           SPEND_CAP: "10"
         run: |
