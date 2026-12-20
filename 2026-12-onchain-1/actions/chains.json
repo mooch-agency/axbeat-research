@@ -1,0 +1,5 @@
+{
+  "base":     { "label": "Base",     "chainId": 84532,    "rpc": "https://sepolia.base.org",               "blockscout": "https://base-sepolia.blockscout.com" },
+  "optimism": { "label": "Optimism", "chainId": 11155420, "rpc": "https://sepolia.optimism.io",            "blockscout": "https://optimism-sepolia.blockscout.com" },
+  "arbitrum": { "label": "Arbitrum", "chainId": 421614,   "rpc": "https://sepolia-rollup.arbitrum.io/rpc", "blockscout": "https://arbitrum-sepolia.blockscout.com" }
+}

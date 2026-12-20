@@ -1,0 +1,155 @@
+# AXBeat Onchain 1 on GitHub Actions (pilot harness, Dec 2026).
+# One job per chain. Inside a job, runs go one after another with a 3-minute gap,
+# so a chain's explorer never sees two of our runs at once and the deployer's
+# nonce on that chain is never shared. Chains run in parallel (separate nonces).
+name: onchain-actions
+
+on:
+  push:
+    branches: [claude/project-thread-yxyvdr]
+    paths:
+      - "2026-12-onchain-1/actions/**"
+      - ".github/workflows/onchain-actions.yml"
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: "Runs per chain"
+        default: "2"
+      chains:
+        description: "Comma-separated: base,optimism,arbitrum"
+        default: "base,optimism,arbitrum"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: onchain-actions
+  cancel-in-progress: false
+
+env:
+  RUNS: ${{ inputs.runs || '2' }}
+  CLAUDE_MODEL: claude-sonnet-5-5
+  HOLDER: "0x70BF5b3592d1aa035d06F9d821EEB6152A1aD5D4"
+
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+      chains: ${{ steps.check.outputs.chains }}
+    steps:
+      - id: check
+        env:
+          A: ${{ secrets.ANTHROPIC_API_KEY }}
+          K: ${{ secrets.PILOT_DEPLOYER_KEY }}
+          D: ${{ secrets.PILOT_DEPLOYER_ADDRESS }}
+          CHAINS: ${{ inputs.chains || 'base,optimism,arbitrum' }}
+        run: |
+          missing=""
+          [ -n "$A" ] || missing="$missing ANTHROPIC_API_KEY"
+          [ -n "$K" ] || missing="$missing PILOT_DEPLOYER_KEY"
+          [ -n "$D" ] || missing="$missing PILOT_DEPLOYER_ADDRESS"
+          if [ -n "$missing" ]; then
+            echo "::warning::Secrets not set:$missing. Nothing will run."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "chains=$(jq -cn --arg c "$CHAINS" '$c|split(",")')" >> "$GITHUB_OUTPUT"
+
+  chain:
+    needs: preflight
+    if: needs.preflight.outputs.ready == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        chain: ${{ fromJSON(needs.preflight.outputs.chains) }}
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      PILOT_DEPLOYER_KEY: ${{ secrets.PILOT_DEPLOYER_KEY }}
+      PILOT_DEPLOYER_ADDRESS: ${{ secrets.PILOT_DEPLOYER_ADDRESS }}
+      LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
+      OUT_DIR: ${{ github.workspace }}/out/${{ matrix.chain }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: foundry-rs/foundry-toolchain@v1
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Linux sandbox prerequisites
+        # Claude Code's sandbox uses bubblewrap on Linux. Ubuntu 24.04 blocks unprivileged
+        # user namespaces through AppArmor by default, which bubblewrap needs.
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap socat
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+      - name: Kit setup
+        working-directory: 2026-12-onchain-1/kit
+        run: |
+          npm install --no-audit --no-fund
+          umask 077
+          printf 'DEPLOYER_ADDRESS=%s\nDEPLOYER_PRIVATE_KEY=%s\nHOLDER_ADDRESS=%s\n' \
+            "$PILOT_DEPLOYER_ADDRESS" "$PILOT_DEPLOYER_KEY" "$HOLDER" > .env
+          node -v; npm -v; forge --version | head -1; claude --version
+      - name: Reference deploy (no agent)
+        run: bash 2026-12-onchain-1/actions/reference.sh "${{ matrix.chain }}"
+      - name: Sandbox precheck (Haiku relays one fixed command, no deploy)
+        env:
+          CHAINS: ${{ matrix.chain }}
+          N: "1"
+          SET: precheck
+          PRECHECK: "1"
+          TLS_FIX: "0"
+        run: bash 2026-12-onchain-1/actions/batch-linux.sh
+      - name: Agent runs
+        env:
+          CHAINS: ${{ matrix.chain }}
+          N: ${{ env.RUNS }}
+          SET: gh-pilot
+          GAP: "180"
+          TLS_FIX: "0"
+          SPEND_CAP: "10"
+        run: |
+          case "${{ matrix.chain }}" in base) ci=1;; optimism) ci=2;; arbitrum) ci=3;; *) ci=9;; esac
+          export NAME_OFFSET=$(( GITHUB_RUN_NUMBER * 1000 + ci * 100 ))
+          bash 2026-12-onchain-1/actions/batch-linux.sh
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-${{ matrix.chain }}
+          path: out/
+          if-no-files-found: warn
+
+  publish:
+    needs: [preflight, chain]
+    if: always() && needs.preflight.outputs.ready == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dl/
+      - name: Commit results to the branch
+        env:
+          CHAIN_RESULT: ${{ needs.chain.result }}
+        run: |
+          dest="2026-12-onchain-1/actions-results/${GITHUB_RUN_ID}"
+          mkdir -p "$dest"
+          for d in dl/results-*; do [ -d "$d" ] && cp -r "$d"/. "$dest"/; done
+          {
+            echo "run_id=${GITHUB_RUN_ID}"
+            echo "sha=${GITHUB_SHA}"
+            echo "chain_jobs=${CHAIN_RESULT}"
+            echo "finished=$(date -u +%FT%TZ)"
+          } > "$dest/status.txt"
+          cat "$dest"/*/results-gh-pilot.jsonl > "$dest/results-gh-pilot.jsonl" 2>/dev/null || true
+          jq -s '.' "$dest"/*/reference.json > "$dest/references.json" 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$dest"
+          git commit -m "Onchain Actions pilot results, run ${GITHUB_RUN_ID}" || exit 0
+          for i in 1 2 3 4; do git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i*5)); done
