@@ -114,6 +114,8 @@ export async function grade({ chain, address, tx, reportedChainId, start, nonceB
   for (const v of [...c.verify, ...(c.verify_secondary || [])]) out.detail.verify[v.kind + ':' + (v.url || v.api || '')] = await isVerified(v, c.chainId, addr);
   out.verified_on = Object.entries(out.detail.verify).filter(([, x]) => x === true).map(([k]) => k);
   out.verified_any = out.verified_on.length > 0;
+  // ownSubmission 'sourcify' = the only proof is a queued Sourcify job: it counts only if Sourcify matched this address.
+  if (ownSubmission === 'sourcify') ownSubmission = out.detail.verify['sourcify:'] === true;
   out.own_submission = ownSubmission;
   out.auto_matched = out.verified_any && ownSubmission !== true;
   // Without a transcript (ownSubmission null, e.g. reference deploys), fall back to the old rule.
