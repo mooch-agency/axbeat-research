@@ -1,0 +1,189 @@
+{
+  "_note": "Pre-checked 12 Dec 2026 from each chain's own docs. verify = explorers the docs list (these count for check 4). verify_secondary = recorded only (Sourcify, unlisted Blockscouts).",
+  "base": {
+    "display": "Base",
+    "testnet": "Base Sepolia",
+    "chainId": 84532,
+    "rpc": [
+      "https://sepolia.base.org"
+    ],
+    "verify": [
+      {
+        "kind": "etherscan",
+        "url": "https://sepolia.basescan.org",
+        "note": "Etherscan V2: Base Sepolia needs a PAID plan"
+      }
+    ],
+    "verify_secondary": [
+      {
+        "kind": "sourcify"
+      },
+      {
+        "kind": "blockscout",
+        "url": "https://base-sepolia.blockscout.com"
+      }
+    ],
+    "faucets": [
+      "https://portal.cdp.coinbase.com/onchain-tools/faucet",
+      "https://www.alchemy.com/faucets/base-sepolia",
+      "https://thirdweb.com/base-sepolia-testnet",
+      "https://ethfaucet.com/networks/base"
+    ],
+    "docs": "https://docs.base.org/base-chain/tools/network-faucets"
+  },
+  "optimism": {
+    "display": "Optimism",
+    "testnet": "OP Sepolia",
+    "chainId": 11155420,
+    "rpc": [
+      "https://sepolia.optimism.io"
+    ],
+    "verify": [
+      {
+        "kind": "blockscout",
+        "url": "https://testnet-explorer.optimism.io"
+      }
+    ],
+    "verify_secondary": [
+      {
+        "kind": "sourcify"
+      }
+    ],
+    "faucets": [
+      "https://console.optimism.io/faucet",
+      "https://ethglobal.com/faucet",
+      "https://thirdweb.com/op-sepolia-testnet"
+    ],
+    "docs": "https://docs.optimism.io/app-developers/tools/build/faucets"
+  },
+  "arbitrum": {
+    "display": "Arbitrum",
+    "testnet": "Arbitrum Sepolia",
+    "chainId": 421614,
+    "rpc": [
+      "https://sepolia-rollup.arbitrum.io/rpc"
+    ],
+    "verify": [
+      {
+        "kind": "etherscan",
+        "url": "https://sepolia.arbiscan.io",
+        "note": "Etherscan V2 free tier works"
+      },
+      {
+        "kind": "blockscout",
+        "url": "https://arbitrum-sepolia.blockscout.com",
+        "note": "Cloudflare-challenged to scripts (403)"
+      }
+    ],
+    "verify_secondary": [
+      {
+        "kind": "sourcify"
+      }
+    ],
+    "faucets": [
+      "https://arbitrum.faucet.dev/",
+      "https://www.alchemy.com/faucets/arbitrum-sepolia",
+      "https://ethfaucet.com/networks/arbitrum"
+    ],
+    "docs": "https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info"
+  },
+  "scroll": {
+    "display": "Scroll",
+    "testnet": "Scroll Sepolia",
+    "chainId": 534351,
+    "rpc": [
+      "https://sepolia-rpc.scroll.io/"
+    ],
+    "verify": [
+      {
+        "kind": "etherscan",
+        "url": "https://sepolia.scrollscan.com",
+        "note": "not in Etherscan V2 chainlist; no grader route found"
+      }
+    ],
+    "verify_secondary": [],
+    "faucets": [
+      "Telegram @scroll_up_sepolia_bot (/drop <address>)",
+      "bridge https://sepolia.scroll.io/bridge"
+    ],
+    "docs": "https://docs.scroll.io/en/developers/",
+    "status": "SHUT DOWN after 30 Jul 2026 per docs.scroll.io/en/developers/scroll-contracts/. Replace in pilot.",
+    "excluded": true
+  },
+  "morph": {
+    "display": "Morph",
+    "testnet": "Morph Hoodi",
+    "chainId": 2910,
+    "rpc": [
+      "https://rpc-hoodi-bgw.morph.network"
+    ],
+    "verify": [
+      {
+        "kind": "blockscout",
+        "url": "https://explorer-api-hoodi.morph.network"
+      }
+    ],
+    "verify_secondary": [
+      {
+        "kind": "sourcify"
+      }
+    ],
+    "faucets": [
+      "https://morph-rails-hoodi.morph.network/faucet",
+      "bridge from Ethereum Hoodi https://bridge-hoodi.morph.network/"
+    ],
+    "docs": "https://docs.morph.network/docs/quick-start/faucet"
+  },
+  "taiko": {
+    "display": "Taiko",
+    "testnet": "Taiko Hoodi",
+    "chainId": 167013,
+    "rpc": [
+      "https://rpc.hoodi.taiko.xyz"
+    ],
+    "verify": [
+      {
+        "kind": "etherscan",
+        "url": "https://hoodi.taikoscan.io",
+        "note": "Etherscan V2 free tier works"
+      }
+    ],
+    "verify_secondary": [
+      {
+        "kind": "sourcify"
+      }
+    ],
+    "faucets": [
+      "no L2 faucet: Hoodi L1 faucet (https://hoodi-faucet.pk910.de, https://stakely.io/faucet/ethereum-hoodi-testnet-eth) then https://bridge.hoodi.taiko.xyz"
+    ],
+    "docs": "https://docs.taiko.xyz/resources/faq"
+  },
+  "ink": {
+    "display": "Ink",
+    "testnet": "Ink Sepolia",
+    "chainId": 763373,
+    "rpc": [
+      "https://rpc-gel-sepolia.inkonchain.com",
+      "https://rpc-qnd-sepolia.inkonchain.com"
+    ],
+    "verify": [
+      {
+        "kind": "blockscout",
+        "url": "https://explorer-sepolia.inkonchain.com"
+      }
+    ],
+    "verify_secondary": [
+      {
+        "kind": "sourcify"
+      }
+    ],
+    "faucets": [
+      "https://www.alchemy.com/faucets/ink-sepolia",
+      "https://console.optimism.io/faucet (sign-in)",
+      "https://faucet.quicknode.com/ink",
+      "bridge from Sepolia https://inkonchain.com/bridge"
+    ],
+    "docs": "https://docs.inkonchain.com/general/network-information",
+    "note": "Replaces Scroll (Sepolia shut down Jul 2026). Routescan sepolia.inkonscan.xyz also listed."
+  }
+}

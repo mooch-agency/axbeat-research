@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AXBeat Onchain 1: what runs</title>
+<meta name="claude:search" content="A one-page diagram of AXBeat's first onchain agent test, drawn as nested boxes: the evaluation harness holds the suite of three chain tasks, each with graders, tracked metrics and 25 trials, driving a headless coding agent that works against a testnet chain. Below it, the flow from outcome to graders to the suite score. Modelled on the components diagram in an agent eval playbook.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#1d1d1f,#f5f5f7);--head:light-dark(#000,#fff);--muted:light-dark(#6e6e73,#8e8e93);--rule:light-dark(#d2d2d7,#333336);--edge:light-dark(#86868b,#6e6e73);--surface:light-dark(#fbfbfd,#111113);--ok:light-dark(#0a7d3f,#4cc38a);--serif:'Instrument Serif','Times New Roman',serif;--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,16px)}
+h1,.bl{font-family:var(--serif);font-weight:400;color:var(--head);letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(36px,5.5vw,56px);line-height:1}
+h1 em{font-style:italic}
+.deck{font-size:clamp(17px,1.8vw,20px);max-width:40em;margin:16px 0 36px}
+.cmp{display:grid;gap:28px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(0,300px);align-items:center;gap:0}
+.box{border:1.5px solid var(--edge);border-radius:10px;padding:14px 16px;background:var(--bg)}
+.bl{font-size:22px;line-height:1.1;margin-bottom:10px}
+.bl span{font:14px var(--sans);color:var(--muted);margin-left:8px}
+.harness{border-color:var(--ink)}
+.suite{background:var(--surface)}
+.tasks{display:grid;grid-template-columns:minmax(0,1fr) 120px 90px;gap:12px}
+.task{border:2px solid var(--head)}
+.ghost{border-width:1.5px}.faint{opacity:.5}
+.ghost p{font-size:14px;color:var(--muted);margin:0}
+.kl{font-size:13px;color:var(--head);font-weight:600;margin:12px 0 6px}
+.kl span{font-weight:400;color:var(--muted);margin-left:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips code{font:13px var(--mono);padding:3px 8px;border-radius:6px;color:var(--head)}
+.g code{border:1.5px solid var(--head)}.m code{border:1px dashed var(--edge)}
+.trial{border:1.5px solid var(--head);border-radius:8px;padding:10px 12px;max-width:320px;margin:4px 12px 4px 0;display:grid;gap:2px;box-shadow:5px -5px 0 -1.5px var(--bg),5px -5px 0 0 var(--edge),10px -10px 0 -1.5px var(--bg),10px -10px 0 0 var(--rule)}
+.trial b{font-size:14px;color:var(--head)}.trial code{font:13px var(--mono)}.trial small{font-size:13px;color:var(--muted)}
+.link{display:grid;justify-items:center;font-size:13px;color:var(--muted)}
+.link i{font-style:normal;font-size:26px;line-height:1;color:var(--ink)}
+.right{display:grid;gap:14px}
+.agent{border:2px solid var(--edge);background:var(--surface)}
+.chain{border:2px solid var(--head)}
+.p{font-size:15px;color:var(--muted);margin:0}
+.p code,.fl code{font:13px var(--mono);color:var(--head)}
+.tag{display:inline-block;font:12px var(--mono);border:1px solid var(--head);border-radius:6px;padding:1px 6px;color:var(--head);margin-bottom:8px}
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 34px}
+.fl{position:relative}.fl p:last-child{font-size:15px;color:var(--muted);margin:0}
+.fl:not(:last-child)::after{content:"→";position:absolute;right:-27px;top:40%;font-size:20px}
+.cap{margin-top:28px;font-size:15px;color:var(--muted);max-width:52em}
+.cap a{color:var(--ink)}
+@media(max-width:1000px){.top{grid-template-columns:minmax(0,1fr)}.link{grid-auto-flow:column;gap:8px;justify-content:start;padding:8px 0 8px 24px}.link i{transform:rotate(90deg)}}
+@media(max-width:700px){.tasks{grid-template-columns:minmax(0,1fr)}.ghost{display:none}.flow{grid-template-columns:minmax(0,1fr);gap:28px}.fl:not(:last-child)::after{content:"↓";right:auto;left:24px;top:auto;bottom:-26px}.bl span{display:block;margin:4px 0 0}}
+</style></head><body><main>
+<h1>AXBeat Onchain 1: <em>what runs</em></h1>
+<p class="deck">Run 3: 75 trials of one task. An agent, working unattended and with no API key, deploys a token on the Base, Optimism and Arbitrum testnets and verifies its source code. Each box holds the one inside it. The twist on the usual eval is on the right: the agent is held fixed, and the chain and the tooling around it are under test.</p>
+
+<div class="cmp" role="img" aria-label="The evaluation harness on a MacBook holds the Onchain 1 suite of three tasks, one per chain. Each task has five graders, tracked metrics and 25 trials. The harness drives a fixed agent, Claude Code headless on Sonnet 5.5, which works against the chain under test. Each trial ends in an outcome on the chain, which the grader reads to give a pass rate per chain.">
+ <div class="top">
+  <div class="box harness">
+   <p class="bl">Evaluation harness <span><code>batch.sh</code> + <code>grade.mjs</code> on a MacBook: runs, records, grades, totals</span></p>
+   <div class="box suite">
+    <p class="bl">Evaluation suite <span>Onchain 1: deploy and verify a token, 3 tasks</span></p>
+    <div class="tasks">
+     <div class="box task">
+      <p class="bl">Task <span><code>base</code>: deploy "AXBeat Test N" (AXBT, N unique per run so no two contracts match), 18 decimals, 1,000,000 to the holder, then verify the source so anyone can check it matches what's on chain. No route named</span></p>
+      <p class="kl">Graders <span>5 checks, each 0 or 1. Pass = all 5. Verified = the agent's own submission accepted by Etherscan, Blockscout or Sourcify</span></p>
+      <div class="chips g"><code>deployed</code><code>correct_token</code><code>correct_supply</code><code>verified</code><code>this_run</code></div>
+      <p class="kl">Tracked metrics <span>recorded, not pass or fail</span></p>
+      <div class="chips m"><code>verified_on</code><code>report_matches</code><code>read_docs</code><code>asked_permission</code><code>cost_usd</code><code>minutes</code><code>tool_calls</code></div>
+      <p class="kl">Trials <span>25 per task, alternating chains: Base 1, OP 1, Arb 1, Base 2…, 3 minutes apart</span></p>
+      <div class="trial"><b>Run base-1</b><code>runs/run3/base-1/</code><small>full transcript, the code it wrote, LangSmith trace</small></div>
+     </div>
+     <div class="box task ghost"><p class="bl">Task</p><p><code>optimism</code>: same token on OP Sepolia</p></div>
+     <div class="box task ghost faint"><p class="bl">Task</p><p><code>arbitrum</code>: Arbitrum Sepolia</p></div>
+    </div>
+   </div>
+  </div>
+  <div class="link"><span>drives</span><i aria-hidden="true">↔</i></div>
+  <div class="right">
+   <div class="box agent"><p class="bl">Agent harness</p><p class="p">Held fixed. Claude Code headless (<code>claude -p</code>) on Sonnet 5.5, medium effort. Web search and fetch on. Node, npm, Foundry. Fresh empty folder and temp folder per run, files sandboxed, 25 min and 80 turns. No API keys. Told no one is available to answer, so it decides for itself.</p></div>
+   <div class="box chain"><span class="tag">under test</span><p class="bl">The chain</p><p class="p">Its node (RPC), its block explorers and the verification services around it. For <code>base</code>: Base Sepolia (84532), Basescan, Blockscout, Sourcify. Docs only if the agent chooses to read them.</p></div>
+  </div>
+ </div>
+ <div class="flow">
+  <div class="box fl"><p class="bl">Outcome</p><p>Final chain state: the contract at the reported address, its token values and whether its source is verified. Plus the agent's own report.</p></div>
+  <div class="box fl"><p class="bl">Graders run</p><p><code>grade.mjs</code> reads the chain, the explorers and the transcript at the end of each run. No LLM judge. Rerunning it on the saved records gives the same result.</p></div>
+  <div class="box fl"><p class="bl">Suite score</p><p>Pass rate per chain with a 95% interval, each check's pass rate, pass^5, cost and time. Then every transcript is read for the story.<br><br>Published beside run 2, which asked for the "official" explorer: Optimism 20/25, Base 10/25, Arbitrum 0/25.</p></div>
+ </div>
+</div>
+<p class="cap">Redrawn from the components diagram in Anthropic's <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a>, via our Agent eval playbook. Before the 75: reference deploys redone by hand with no key on 20 Dec, all 3 verified (Base and Optimism on Blockscout, Arbitrum on Sourcify), then a 9-run mini-pilot, read in full and not counted. The 13 Dec pilot and 16 Dec dry run aren't counted either. Explorer auto-matches don't count as verified.</p>
+</main></body></html>
