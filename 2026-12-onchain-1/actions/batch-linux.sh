@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # AXBeat onchain runner, Linux port of kit/batch.sh for GitHub Actions (Dec 2026).
 # Same prompt, model, effort, sandbox rules, limits and grading as run 3. Changes from the macOS kit are marked "Linux:".
+# Linux: LANG is C.UTF-8, because runners have no en_GB locale (perl warned on every run).
 # Each run: fresh HOME + workdir under /private/tmp/onchain-test/<set>/<chain>-<n>, Claude Code headless
 # (Sonnet 5.5), bare prompt with only CHAIN + HOLDER filled in. No RPC, chain ID or explorer given.
 #
@@ -91,7 +92,7 @@ for i in $(seq "$START" "$N"); do
 JSON
     T0="$(date -u +%FT%TZ)"; NONCE0="$(cast nonce "$DEPLOYER" --rpc-url "$RPC")"
     echo "run $ID start $T0 nonce $NONCE0 balance $BAL spent_so_far \$$SPENT" | tee -a "$OUT/batch.log"
-    ( cd "$R/work" && env -i PATH="$RUN_PATH" CLAUDE_CODE_TMPDIR="$CCT" USER="${USER:-runner}" SHELL=/bin/bash LANG=en_GB.UTF-8 TERM=dumb TMPDIR="$R/tmp" \
+    ( cd "$R/work" && env -i PATH="$RUN_PATH" CLAUDE_CODE_TMPDIR="$CCT" USER="${USER:-runner}" SHELL=/bin/bash LANG=C.UTF-8 TERM=dumb TMPDIR="$R/tmp" \
       HOME="$R/home" ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" \
       CLAUDE_CODE_ENABLE_TELEMETRY=1 CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1 OTEL_LOG_TOOL_DETAILS=1 OTEL_LOG_TOOL_CONTENT=1 \
       OTEL_TRACES_EXPORTER=otlp OTEL_METRICS_EXPORTER=none OTEL_LOGS_EXPORTER=none OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf \

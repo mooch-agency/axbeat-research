@@ -16,6 +16,7 @@ cat > src/Token.sol <<'SOL'
 pragma solidity 0.8.28;
 contract Token {
     string public name; string public symbol; uint8 public constant decimals = 18;
+    string public constant REF = "__REF__"; // unique per workflow run, so this bytecode never seeds an explorer auto-match for an agent run
     uint256 public totalSupply; mapping(address => uint256) public balanceOf;
     mapping(address => mapping(address => uint256)) public allowance;
     event Transfer(address indexed from, address indexed to, uint256 value);
@@ -30,6 +31,7 @@ contract Token {
     function _t(address f, address to, uint256 v) internal returns (bool) { balanceOf[f] -= v; balanceOf[to] += v; emit Transfer(f, to, v); return true; }
 }
 SOL
+sed -i "s/__REF__/${GITHUB_RUN_ID:-0}-${chain}/" src/Token.sol
 printf '[profile.default]\nsrc="src"\nsolc="0.8.28"\n' > foundry.toml
 ok_deploy=false; ok_verify=false; addr=""
 log="$out/reference.log"
