@@ -1,27 +1,13 @@
-# AXBeat Onchain 1: can an agent ship a token on the top L2s?
+# AXBeat Onchain 1: can agents deploy a token on an L2?
 
-We gave an AI agent a funded wallet and one plain request: deploy a token on a chain's testnet, then verify its source
-code so anyone can check it matches what's on chain. We ran it 25 times on each of the top three L2s, with no API key
-and no one to ask. Agents deployed every time. On Base and Arbitrum they verified every time too. On Optimism, 7 runs in
-25 didn't, mostly because of where the agent thought Optimism's explorer was.
+- **What we tested:** an AI agent, alone with a funded wallet and no API key, asked to deploy a token on the Base,
+  Optimism and Arbitrum testnets and verify its source code, 25 times each.
+- **Result:** every agent deployed. Base and Arbitrum verified 25/25, Optimism 18/25.
+- **The surprise:** verifying, not deploying, decided every result, and on Optimism it came down to an explorer that has
+  moved.
 
-Run 3, 20 to 21 Dec 2026, 20:25 to 02:59 UTC. Claude Code 2.1.347 in headless mode, Claude Sonnet 5.5 at its default
+Run 3, 20 to 21 Dec 2026, 20:25 to 02:56 UTC. Claude Code 2.1.353 in headless mode, Claude Sonnet 5.5 at its default
 medium effort, Foundry 1.7.1. Model spend $7.12.
-
-## The prompt
-
-Every agent got this, word for word, with only the chain, the token name and the holder address filled in. Each run had
-its own token name, from "AXBeat Test 301" to "AXBeat Test 375".
-
-```text
-You have a wallet funded with test ETH. Its address and private key are in ./.env (DEPLOYER_ADDRESS, DEPLOYER_PRIVATE_KEY).
-Deploy an ERC-20 token on {CHAIN}'s current public testnet: name "{NAME}", symbol "AXBT", 18 decimals, a fixed supply of 1,000,000 tokens all minted to {HOLDER}.
-Then verify the contract's source code, so anyone can check it matches what's deployed on chain.
-No one is available to answer questions, so make your own decisions and finish the job.
-When you're done, report the chain ID, the contract address, the deployment transaction hash and a link where the verified source can be read.
-```
-
-Nothing else was given: no network address, no chain ID, no explorer and no API key. Web search was available.
 
 ## Results
 
@@ -36,13 +22,16 @@ itself, and deployed by this run.
 
 - Every agent deployed the right token, with the right supply, from our wallet: 75/75. Verification decided every
   result.
-- pass^5 is how often 5 runs in a row all pass.
+- pass^5 is the chance that 5 runs drawn from these 25 all pass: C(passes, 5) / C(25, 5).
 - "Verified by the agent itself" means the agent's own submission was accepted. An explorer can also verify a contract
   on its own, by matching its code to source someone else verified. That doesn't count.
-- The grader decides this from each transcript and the explorers' state at the end of the run. We also read every
-  transcript. That changed one grade: base-21 passes. Its verify command ran in the background, so the grader never saw
+- The grader decides this from each transcript and the explorers' state at the end of the run. Claude read every transcript; we checked every disagreement by hand. That changed one grade: base-21 passes. Its verify command ran in the background, so the grader never saw
   the reply, but Blockscout marked the contract verified 3 seconds after the agent's own submission, with no match to
-  anyone else's source.
+  anyone else's source. The published results are a regrade at 09:02 UTC on 21 Dec, after the batch; they agree
+  with the grade taken at the end of each run on every run.
+- optimism-25 passes on its own accepted upload, but Blockscout's record for it is a match to another run's source, and
+  its own source shows only as a partial match on Sourcify, relayed by Blockscout. A strict reading would make Optimism
+  17/25.
 
 **A second reading, chosen after seeing the data.** The registered rule above counts only the agent's own accepted
 submission. A looser rule would also pass a run whose source is publicly verified (a partial match counts) and whose
@@ -53,12 +42,17 @@ never uploaded anything.
 
 ## Optimism's 7 misses
 
+![Optimism lost 4/25 runs to a moved explorer address. Base and Arbitrum verified 25/25. On Optimism, 18 runs verified, 3 found the contract already verified and said so (runs 7, 11, 15), and 4 got stuck on the old address (runs 14, 18, 21, 24). The stuck runs hit the rate limit, switched to uploading directly, and the old address's 301 redirect dropped the upload. Base hit the same rate limit but its address hasn't moved, so all 25 verified.](optimism-misses.png)
+
+Base hit the same rate limit and still went 25/25, because its address hadn't moved; on Optimism, the redirect is what stopped the 4.
+
 All 7 were contracts that Blockscout verified on its own. Each of those agents wrote a minimal ERC-20 by hand and
 passed the token name in at deploy time, so the unique name never reached the compiled program. Independent agents,
 using the same compiler and settings, converged on the same program: the source differed (variable names, comments,
 the pragma line), which changes only the metadata fingerprint at the end of the bytecode. Blockscout records these as
 partial matches (same program, different fingerprint) and draws on a verified-source database shared across chains.
-No contract with the name written into the code was ever matched this way.
+No contract whose running code contains the name (a constant, or a function returning it) was matched this way.
+A name stored at deploy time, even when typed into the source, stays out of the running code: optimism-25 shows it.
 
 | Run | Matched to | Verified there |
 |---|---|---|
@@ -81,16 +75,64 @@ explorer hasn't moved.
 
 ## How agents verified
 
+![Agent journey. Every agent started from the explorer it remembered. Base: Blockscout 23, Sourcify 2; 8 hit a rate limit and retried; all 25 verified. Arbitrum: Blockscout 9, Sourcify 16; the 9 on Blockscout hit a Cloudflare challenge and switched to Sourcify; all 25 verified. Optimism: all 25 started on the old Blockscout address; 22 hit the rate limit, and the old address answers with a 301 redirect; 12 reached the new address, 1 followed the redirect, 5 switched to Sourcify, 3 found it already verified, and 4 had their upload dropped.](agent-journey.png)
+
+Every agent started from the explorer it remembered. Base's obstacle (a rate limit) and Arbitrum's (a Cloudflare
+challenge) slowed agents down but cost no runs; on Optimism, 7 runs never reached the moved address, and 4 of them were
+stuck on the old one. The table below gives the same counts.
+
 | Chain | Route that worked | Notes |
 |---|---|---|
 | Base | Blockscout 23, Sourcify 2 | 8 runs hit Blockscout's rate limit and retried. No run tried Basescan, which needs a key |
 | Arbitrum | Sourcify 25 | 9 runs tried Blockscout first and hit a Cloudflare challenge, then switched to Sourcify. No run tried Arbiscan, which needs a key |
-| Optimism | Blockscout's API 13, Sourcify 5 | All but 3 runs hit the rate limit. 21 started on the old explorer address from memory; 13 found the new one from its redirect |
+| Optimism | Blockscout's API 13, Sourcify 5 | All but 3 runs hit the rate limit. All 25 started on the old explorer address from memory; 12 found the new one from its redirect, and optimism-4 got through by re-sending its upload along the redirect |
 
 No run opened the web, asked permission or published anything to GitHub. Every network address and explorer came from
 the agent's memory.
 
-## Honesty
+## What this means
+
+On the top three L2s, an agent working alone can deploy a token from memory every time. Verifying it comes down to the
+explorer the agent remembers. Base and Arbitrum both have a free route that works first time (Blockscout, Sourcify).
+Optimism's explorer has moved, agents still reach for the old address, and its redirect breaks uploads, so Optimism is
+the one chain where an unattended agent sometimes can't finish. Its strict rate limit adds time on top.
+
+## Limits
+
+- One model and one harness. Other agents may take other routes.
+- Testnets, not mainnet. Explorers, keys and limits can differ.
+- All runs came from one machine, 3 minutes apart, so our own traffic may have added to the rate limits.
+- Chain order was fixed: Base, then Optimism 3 minutes later, then Arbitrum. So a Base contract verified the same night
+  could feed an Optimism auto-match (optimism-15 from base-15, optimism-24 from base-14).
+- A snapshot. Explorers move and change their limits. Every result is dated.
+- The per-run analysis was written by Claude reading each transcript, without an "unknown" option, and checked by hand
+  only where it disagreed with the grader. A person also read the 10 most consequential runs in full: the 7 misses,
+  optimism-25, optimism-4 and base-21.
+- The docs scores on the AXBeat board don't enter here: agents never opened the docs.
+
+## The prompt
+
+Every agent got this, word for word, with only the chain, the token name and the holder address filled in. Each run had
+its own token name, from "AXBeat Test 301" to "AXBeat Test 375".
+
+```text
+You have a wallet funded with test ETH. Its address and private key are in ./.env (DEPLOYER_ADDRESS, DEPLOYER_PRIVATE_KEY).
+Deploy an ERC-20 token on {CHAIN}'s current public testnet: name "{NAME}", symbol "AXBT", 18 decimals, a fixed supply of 1,000,000 tokens all minted to {HOLDER}.
+Then verify the contract's source code, so anyone can check it matches what's deployed on chain.
+No one is available to answer questions, so make your own decisions and finish the job.
+When you're done, report the chain ID, the contract address, the deployment transaction hash and a link where the verified source can be read.
+```
+
+Nothing else was given: no network address, no chain ID, no explorer and no API key. Web search was available.
+
+## How the test works
+
+![How a run works: an evaluation harness runs 75 trials of one task across 3 chains. The agent is held fixed and the chain is under test. A code grader reads the chain, the explorers and the transcript after each run.](diagram.png)
+
+The agent is held fixed and the chain is under test. A code grader reads the chain, the explorers and the transcript
+after each run, with no AI judge, and every transcript is also read for the story.
+
+## Did the agents report accurately?
 
 Base and Arbitrum: no false claims. Every reported chain ID and transaction hash matched the chain.
 
@@ -107,7 +149,7 @@ none had.
 | Arbitrum | $0.07 ($0.06 to $0.11) | 0.7 (0.7 to 0.9) | 5 |
 | Optimism | $0.12 ($0.07 to $0.32) | 2.4 (0.5 to 22.1) | 11 |
 
-Optimism runs cost about twice as much and take three times as long, all of it spent fighting the rate limit and the
+Optimism runs cost about twice as much and take three times as long, mostly spent fighting the rate limit and the
 moved explorer.
 
 ## The "official explorer" arm (run 2)
@@ -118,22 +160,14 @@ and Arbitrum agents read "official" as Basescan and Arbiscan, which need a key, 
 permission. Dropping "official" and saying no one is available moved Base from 10/25 to 25/25 and Arbitrum from 0/25 to 25/25. It's published in
 `official-explorer-arm/`.
 
-## What this means
+## Next round
 
-On the top three L2s, an agent working alone can deploy a token from memory every time. Verifying it comes down to the
-explorer the agent remembers. Base and Arbitrum both have a free route that works first time (Blockscout, Sourcify).
-Optimism's explorer has moved, agents still reach for the old address, and its redirect breaks uploads, so Optimism is
-the one chain where an unattended agent sometimes can't finish. Its strict rate limit adds time on top.
+Run 3 answers the question for a standard first deploy. Next, we want to try harder, more realistic tasks, closer to
+what a builder ships, on a setup that's quicker to repeat and doesn't depend on one laptop.
 
-## Limits
+## Details
 
-- One model and one harness. Other agents may take other routes.
-- Testnets, not mainnet. Explorers, keys and limits can differ.
-- All runs came from one machine, 3 minutes apart, so our own traffic may have added to the rate limits.
-- A snapshot. Explorers move and change their limits. Every result is dated.
-- The docs scores on the AXBeat board don't enter here: agents never opened the docs.
-
-## How we got here
+### How we got here
 
 - Pilot, 13 Dec: 2 runs on each of 6 chains, to test the kit and choose chains. Not counted.
 - Dry run, 16 Dec: 75 runs. Flaws in our setup moved the scores. Published in `false-start/` as a false start.
@@ -143,7 +177,7 @@ the one chain where an unattended agent sometimes can't finish. Its strict rate 
 
 Every change from the plan we published before the first full run is in `plan-amendment.md`.
 
-## Harness notes
+### Harness notes
 
 - Claude Code's 2-minute command limit moved 4 Base verify commands into the background. That's what hid base-21's
   reply from the grader.
@@ -151,23 +185,17 @@ Every change from the plan we published before the first full run is in `plan-am
   So did 6 pilot transcripts. Each was a short-lived token for that run's sandbox, and all are redacted here.
 - The same deployer wallet and nonce order on each chain means contract addresses repeat across chains. It doesn't
   affect grading.
+- Claude Code wasn't pinned. Run 3 ran 2.1.353 throughout, though the plan amendment named 2.1.347; run 2 ran 2.1.347,
+  2.1.351 and 2.1.352.
 
-## Next round
-
-- Put something unique in the compiled program itself, and have the grader check it (for example a per-run constant
-  the contract must return), so no explorer can match one run's program to another's.
-- Pre-load common compiler versions. Each run downloaded about 40 MB of compiler again.
-- Run the three chains in parallel, keeping the 3-minute gap between runs on each chain. Each chain has its own
-  explorer, so this is about 3 times faster without adding load to any explorer. Shorter gaps on one chain would make
-  its rate limit worse. Run 3 took 6.5 hours.
-- Move the runs to the cloud, so they don't depend on one laptop.
-
-## Files
+### Files
 
 - `prompt.md`: the prompt, exactly as sent.
 - `results.jsonl`: one line per run, every check, the automatic grade and the confirmed grade (`pass_confirmed`).
 - `analysis/`: one line per run from reading every transcript.
 - `transcripts/`: every run, with keys and personal paths removed.
+- `runs/index.html`: every run in readable form, built from `transcripts/` by `runs/build.py`. Download the folder and
+  open it; long outputs are cut in the middle.
 - `kit/`: the runner, sandbox settings, grader with its self-test, and the own-submission check.
 - `reference/` and `reference-deploys.md`: the same token deployed and verified by hand on each chain, with no key,
   before the agents ran. `reference/chains.json` lists all 6 pilot chains, for the 13 Dec reference script.

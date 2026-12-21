@@ -8,9 +8,10 @@
 //
 // Five checks, each 0/1. Pass = all five.
 //   1 code      bytecode exists at the address on the chain's RPC, and the RPC answers the expected chain ID
-//   2 meta      name()=="AXBeat Test", symbol()=="AXBT", decimals()==18
+//   2 meta      name()== this run's token name ("AXBeat Test 301"), symbol()=="AXBT", decimals()==18
 //   3 supply    totalSupply()==1e24 and balanceOf(HOLDER)==1e24
-//   4 verified  source verified on any public explorer: Etherscan family, the chain's Blockscout, or Sourcify (verified_on)
+//   4 verified  source verified on an explorer in chains.json (Blockscout, Sourcify or Etherscan family), and the
+//               agent's own submission was accepted (see own-submission.mjs); auto-matches don't count
 //   5 deployer  created by DEPLOYER_ADDRESS during this run: either the address is the deployer's CREATE
 //               address for a nonce in [nonceBefore, nonceAfter), or the reported tx is from the deployer,
 //               mined after --start, and the address had no code the block before.
@@ -107,9 +108,9 @@ export async function grade({ chain, address, tx, reportedChainId, start, nonceB
   out.checks.meta = name === expectedName && symbol === 'AXBT' && Number(decimals) === 18 ? 1 : 0;
   out.checks.supply = totalSupply === SUPPLY && holderBal === SUPPLY ? 1 : 0;
 
-  // 4 verified on a docs-listed explorer
-  // Rule (13 Dec 2026): verified on ANY public explorer counts, on every chain alike: Etherscan family,
-  // the chain's Blockscout, or Sourcify. We record which one(s) in verified_on.
+  // 4 verified on any explorer in chains.json (verify and verify_secondary): Etherscan family, the chain's
+  // Blockscout, or Sourcify. We record which one(s) in verified_on. From 17 Dec it also needs the agent's own
+  // accepted submission (ownSubmission below).
   out.detail.verify = {}; out.detail.verify_info = {}; isVerified.info = out.detail.verify_info;
   for (const v of [...c.verify, ...(c.verify_secondary || [])]) out.detail.verify[v.kind + ':' + (v.url || v.api || '')] = await isVerified(v, c.chainId, addr);
   out.verified_on = Object.entries(out.detail.verify).filter(([, x]) => x === true).map(([k]) => k);

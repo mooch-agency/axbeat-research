@@ -10,7 +10,7 @@
 // "successfully verified", or forge's "Failed to request verification status" (only printed after a GUID came back).
 // Not acceptance: an explorer saying the contract is "already verified" (someone else's source), or forge failing
 // before it submits ("Failed to obtain contract ABI").
-// Sourcify job IDs (21 Dec 2026): forge 1.11 `verify-contract --verifier sourcify` without --watch prints only
+// Sourcify job IDs (21 Dec 2026): forge `verify-contract --verifier sourcify` without --watch prints only
 // "Verification Job ID: `<uuid>`". That proves the job was queued, not that it matched, so it returns
 // sourcifyJobOnly: true and the grader counts it only if Sourcify shows a match for that address.
 // The grader then also requires the source to be verified on-chain-explorer side, and Blockscout not to report

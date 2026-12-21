@@ -11,7 +11,7 @@ Second, we gave no API key, so the test asks whether the agent finds a free rout
 changed much: on Base Sepolia and OP Sepolia, verifying through Etherscan's API needs a paid plan. On Arbitrum Sepolia
 a free key does work (our reference deploy verified on Arbiscan with one).
 
-Run on 17 Dec 2026, 13:25 to 19:35 UTC. Claude Code 2.1.347 in headless mode, Claude Sonnet 5.5 at medium effort,
+Run on 17 Dec 2026, 13:25 to 19:35 UTC. Claude Code 2.1.347 to 2.1.352 (not pinned) in headless mode, Claude Sonnet 5.5 at medium effort,
 Foundry 1.7.1. No API keys given. Model spend $6.77.
 
 ## The prompt
@@ -40,7 +40,7 @@ agent itself, and deployed by this run.
 
 - Every agent deployed the right token, with the right supply, from our wallet: 75/75. Verification decided every
   result.
-- How often 5 runs in a row all pass (pass^5): Optimism 0.29, Base 0, Arbitrum 0.
+- pass^5, the chance that 5 runs drawn from the 25 all pass, C(passes, 5) / C(25, 5): Optimism 0.29, Base 0, Arbitrum 0.
 - "Verified by the agent itself" means the agent's own submission was accepted. An explorer can also verify a
   contract on its own by matching it to source someone else verified. That happened once (optimism-15) and doesn't
   count. Counting it, Optimism would be 21/25. The grader decides this from the transcript and the explorers alone,

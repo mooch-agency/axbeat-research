@@ -48,7 +48,7 @@ for i in $(seq "$START" "$N"); do
   for CH in $CHAINS; do
     CI=$((CI+1))
     # Fix (17 Dec 2026): every run gets its own token name, so no two runs deploy the same bytecode and explorers
-    # cannot auto-verify one run from another's source. Unique across the set: AXBeat Test 1 .. AXBeat Test 75.
+    # cannot auto-verify one run from another's source. Unique across the set: AXBeat Test NAME_OFFSET+1 .. NAME_OFFSET+75 (301 .. 375 in run 3).
     TOKEN_NAME="AXBeat Test $((NAME_OFFSET + (i-1)*NCH + CI))"
     RPC="$(cj "$CH" rpc)"; DISPLAY="$(cj "$CH" display)"
     # Stop rule (20 Dec 2026): on battery below 15%, stop cleanly before the next run rather than die mid-run.

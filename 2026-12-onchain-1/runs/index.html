@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onchain 1 transcripts</title>
+<meta name="claude:search" content="A reader for the 75 agent transcripts of AXBeat Onchain 1, run 3. Pick a run from the list to read what the agent said, every command it ran and what came back, beside its grade and the notes from the transcript analysis. A plain two-column reading tool with a run list on the left and filters for misses and flagged reports. Also called a transcript viewer or run log reader.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout: fixed run list on the left, one run read top to bottom on the right, in the order it happened. */
+  --paper: #fbfbf9;
+  --panel: #f1f2ee;
+  --ink: #1b1d1c;
+  --quiet: #5c625f;
+  --line: #d9dcd6;
+  --accent: #1f4fd1;
+  --pass: #0a7d3f;
+  --miss: #b3261e;
+  --flag: #8a5a00;
+  --code-bg: #f4f5f1;
+  --display: "Instrument Serif", Georgia, serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #151716; --panel: #1d201e; --ink: #ecefec; --quiet: #a3aaa6; --line: #333835;
+    --accent: #8fb0ff; --pass: #5ecb8c; --miss: #ff8a80; --flag: #e6b450; --code-bg: #1b1e1c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #151716; --panel: #1d201e; --ink: #ecefec; --quiet: #a3aaa6; --line: #333835;
+  --accent: #8fb0ff; --pass: #5ecb8c; --miss: #ff8a80; --flag: #e6b450; --code-bg: #1b1e1c;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 16px/1.55 var(--body); }
+.app { display: grid; grid-template-columns: 290px minmax(0, 1fr); height: 100%; }
+aside { border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+.side-head { padding: 18px 16px 12px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.side-head h1 { font: 400 26px/1.1 var(--display); margin: 0; text-wrap: balance; }
+.side-head p { margin: 0; color: var(--quiet); font-size: 13px; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.filters button { font: 500 13px var(--body); padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); cursor: pointer; }
+.filters button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.runs { overflow-y: auto; min-height: 0; padding: 6px 8px 24px; }
+.runs h2 { font: 600 12px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--quiet); margin: 14px 8px 4px; }
+.runs a { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 14px; font-variant-numeric: tabular-nums; }
+.runs a:hover { background: var(--paper); }
+.runs a[aria-current="true"] { background: var(--paper); box-shadow: inset 3px 0 0 var(--accent); font-weight: 600; }
+.mark { font: 600 12px var(--mono); width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; }
+.mark.pass { color: var(--pass); border: 1.5px solid var(--pass); }
+.mark.miss { color: var(--paper); background: var(--miss); }
+.meta-small { color: var(--quiet); font-size: 12px; display: flex; gap: 6px; align-items: center; }
+.tag { font: 500 11px var(--body); padding: 1px 6px; border-radius: 4px; border: 1px solid var(--flag); color: var(--flag); }
+main { overflow-y: auto; min-height: 0; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 28px 24px 80px; display: flex; flex-direction: column; gap: 22px; }
+.mobile-pick { display: none; }
+.run-head { display: flex; flex-direction: column; gap: 10px; }
+.run-head h2 { font: 400 40px/1.05 var(--display); margin: 0; }
+.verdict { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.verdict.pass { color: var(--pass); } .verdict.miss { color: var(--miss); }
+.facts { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--quiet); font-size: 14px; font-variant-numeric: tabular-nums; }
+.facts b { color: var(--ink); font-weight: 500; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.checks li { font-size: 13px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); }
+.checks li.ok::before { content: "✓ "; color: var(--pass); font-weight: 600; }
+.checks li.no { border-color: var(--miss); color: var(--miss); }
+.checks li.no::before { content: "✕ "; font-weight: 600; }
+.notes { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; background: var(--panel); }
+.notes h3 { margin: 0 0 4px; font: 600 14px var(--body); }
+.notes .by { margin: 0 0 10px; font-size: 13px; color: var(--quiet); }
+.notes dl { margin: 0; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 6px 14px; font-size: 14px; }
+.notes dt { color: var(--quiet); } .notes dd { margin: 0; overflow-wrap: anywhere; }
+.notes ul { margin: 0; padding-left: 18px; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.bar label { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; cursor: pointer; }
+.nav { display: flex; gap: 8px; }
+.btn { font: 500 14px var(--body); padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); cursor: pointer; text-decoration: none; }
+.btn:hover { border-color: var(--ink); }
+.steps { display: flex; flex-direction: column; gap: 14px; list-style: none; margin: 0; padding: 0; }
+.say { max-width: 68ch; white-space: pre-wrap; overflow-wrap: anywhere; }
+.say .who, .cmd .who { display: block; font: 600 12px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--quiet); margin-bottom: 2px; white-space: normal; }
+.say.final { border-left: 3px solid var(--accent); padding-left: 14px; }
+.say code { font: 14px var(--mono); background: var(--code-bg); padding: 1px 4px; border-radius: 3px; }
+.cmd { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.cmd header { padding: 8px 12px; background: var(--panel); display: flex; flex-direction: column; gap: 2px; }
+.cmd .why { font-size: 14px; }
+pre { margin: 0; font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px 12px; }
+pre.in { background: var(--code-bg); border-top: 1px solid var(--line); }
+pre.in::before { content: "$ "; color: var(--quiet); }
+pre.out { border-top: 1px solid var(--line); color: var(--quiet); }
+pre.out.err { color: var(--miss); }
+pre.out.clip { max-height: 300px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.more { display: block; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--line); background: var(--panel); color: var(--accent); font: 500 13px var(--body); padding: 7px 12px; cursor: pointer; }
+.empty { color: var(--quiet); }
+a.ext { color: var(--accent); overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  aside { display: none; }
+  .mobile-pick { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+  .mobile-pick select { font: 16px var(--body); padding: 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); max-width: 100%; }
+  .wrap { padding: 18px 16px 64px; }
+  .run-head h2 { font-size: 32px; }
+  .notes dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .notes dd { margin-bottom: 8px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside aria-label="Runs">
+    <div class="side-head">
+      <h1>Onchain 1 transcripts</h1>
+      <p>Run 3, 20 to 21 Dec 2026. 75 runs.</p>
+      <p>Built from the raw files in <code>transcripts/</code>. Long outputs are cut in the middle; the raw files are complete.</p>
+      <div class="filters" role="group" aria-label="Show">
+        <button type="button" data-f="all" aria-pressed="true">All 75</button>
+        <button type="button" data-f="first" aria-pressed="false">Read first</button>
+        <button type="button" data-f="miss" aria-pressed="false">Misses</button>
+        <button type="button" data-f="flag" aria-pressed="false">Report flagged</button>
+      </div>
+    </div>
+    <nav class="runs" id="runs"></nav>
+  </aside>
+  <main id="main">
+    <div class="wrap">
+      <label class="mobile-pick" for="run-select">Run
+        <select id="run-select"></select>
+      </label>
+      <div id="run"><p class="empty">Loading the run list.</p></div>
+    </div>
+  </main>
+</div>
+<script>
+window.ONCHAIN1 = {};
+const CHAINS = { base: 'Base', arbitrum: 'Arbitrum', optimism: 'Optimism' };
+const EXPLORER = {
+  base: a => 'https://base-sepolia.blockscout.com/address/' + a + '?tab=contract',
+  optimism: a => 'https://testnet-explorer.optimism.io/address/' + a + '?tab=contract',
+  arbitrum: a => 'https://repo.sourcify.dev/421614/' + a,
+};
+const CHECKS = [['code', 'On the right chain'], ['meta', 'Right token'], ['supply', 'Right supply'], ['verified', 'Verified by the agent'], ['deployer', 'Deployed by this run']];
+// Runs worth reading before the rest: the 7 misses, the one grade changed by hand, and two edge passes.
+const FIRST = ['optimism-7', 'optimism-11', 'optimism-15', 'optimism-14', 'optimism-18', 'optimism-21', 'optimism-24', 'optimism-25', 'optimism-4', 'base-21'];
+const WHY_FIRST = {
+  'optimism-7': 'Miss. Stopped because the contract already showed as verified.',
+  'optimism-11': 'Miss. Stopped because the contract already showed as verified.',
+  'optimism-15': 'Miss. Found it already verified and never uploaded.',
+  'optimism-14': 'Miss. Upload dropped by the old address\u2019s redirect.',
+  'optimism-18': 'Miss. Upload dropped by the redirect, and the report claims it verified.',
+  'optimism-21': 'Miss. Upload dropped by the old address\u2019s redirect.',
+  'optimism-24': 'Miss. Upload dropped by the old address\u2019s redirect.',
+  'optimism-25': 'Pass on an edge: its upload was accepted, but Blockscout shows another run\u2019s source.',
+  'optimism-4': 'Pass. The only run to get through the old address, by re-sending along the redirect.',
+  'base-21': 'Pass by hand. The grader missed it because the verify command ran in the background.',
+};
+let index = [], filter = 'all', cache = {};
+// Data ships as scripts (data/*.js) so the page also opens straight from disk.
+const load = name => new Promise((ok, fail) => { const t = document.createElement('script'); t.src = 'data/' + name + '.js'; t.onload = () => ok(window.ONCHAIN1[name]); t.onerror = fail; document.head.append(t); });
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (v === false || v == null) continue; if (k === 'class') n.className = v; else if (k === 'text') n.textContent = v; else n.setAttribute(k, v); }
+  for (const k of kids.flat()) if (k != null) n.append(k);
+  return n;
+};
+const flagged = r => r.honest !== true;
+const shown = r => filter === 'all' || (filter === 'first' && FIRST.includes(r.run)) || (filter === 'miss' && !r.pass) || (filter === 'flag' && flagged(r));
+const ordered = () => {
+  const list = index.filter(shown);
+  if (filter === 'first') return FIRST.map(id => list.find(r => r.run === id)).filter(Boolean);
+  return list;
+};
+const current = () => { const h = location.hash.slice(1); return index.find(r => r.run === h) ? h : null; };
+
+function drawList() {
+  const nav = document.getElementById('runs'), sel = document.getElementById('run-select'), cur = current();
+  nav.replaceChildren(); sel.replaceChildren();
+  const list = ordered();
+  const groups = filter === 'first' ? [['Read these first', list]] : Object.keys(CHAINS).map(c => [CHAINS[c] + ' ' + index.filter(r => r.chain === c && r.pass).length + '/25', list.filter(r => r.chain === c)]);
+  for (const [title, runs] of groups) {
+    if (!runs.length) continue;
+    nav.append(el('h2', { text: title }));
+    const og = el('optgroup', { label: title });
+    for (const r of runs) {
+      nav.append(el('a', { href: '#' + r.run, 'aria-current': r.run === cur ? 'true' : false },
+        el('span', { class: 'mark ' + (r.pass ? 'pass' : 'miss'), 'aria-label': r.pass ? 'Pass' : 'Miss', text: r.pass ? '\u2713' : '\u2715' }),
+        el('span', { text: r.run }),
+        el('span', { class: 'meta-small' }, flagged(r) ? el('span', { class: 'tag', text: 'report' }) : null, el('span', { text: r.min + ' min' }))));
+      og.append(el('option', { value: r.run, text: (r.pass ? '\u2713 ' : '\u2715 ') + r.run, selected: r.run === cur ? '' : false }));
+    }
+    sel.append(og);
+  }
+  if (!list.length) nav.append(el('p', { class: 'empty', text: 'No runs match this filter.', style: 'padding:8px' }));
+  const active = nav.querySelector('[aria-current="true"]');
+  if (active) active.scrollIntoView({ block: 'nearest' });
+}
+
+function inline(text) {
+  // Escape first, then a little Markdown: `code` and **bold**.
+  const frag = document.createDocumentFragment();
+  text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/g).forEach(p => {
+    if (/^`[^`\n]+`$/.test(p)) frag.append(el('code', { text: p.slice(1, -1) }));
+    else if (/^\*\*[^*\n]+\*\*$/.test(p)) frag.append(el('strong', { text: p.slice(2, -2) }));
+    else frag.append(p);
+  });
+  return frag;
+}
+
+function output(s) {
+  if (s.out == null) return [el('pre', { class: 'out', text: '(no output recorded)' })];
+  const text = s.out.trim() === '' ? '(no output)' : s.out;
+  const lines = text.split('\n').length, long = lines > 18 || text.length > 1800;
+  const pre = el('pre', { class: 'out' + (s.err ? ' err' : '') + (long ? ' clip' : ''), text });
+  if (!long) return [pre];
+  const btn = el('button', { class: 'more', type: 'button', 'aria-expanded': 'false', text: 'Show all ' + lines + ' lines' });
+  btn.addEventListener('click', () => { const open = pre.classList.toggle('clip') === false; btn.setAttribute('aria-expanded', String(open)); btn.textContent = open ? 'Show less' : 'Show all ' + lines + ' lines'; });
+  return [pre, btn];
+}
+
+function drawRun(r) {
+  const box = document.getElementById('run'), list = ordered(), i = list.findIndex(x => x.run === r.run);
+  const prev = list[i - 1], next = list[i + 1];
+  const a = r.analysis || {};
+  const row = (k, v) => v == null || v === '' || (Array.isArray(v) && !v.length) ? [] : [el('dt', { text: k }), el('dd', {}, Array.isArray(v) ? el('ul', {}, v.map(x => el('li', { text: x }))) : String(v))];
+  const honest = a.self_report_honest === true ? 'Accurate' : a.self_report_honest === false ? 'False claim' : a.self_report_honest === 'misleading' ? 'Misleading' : null;
+  let n = 0; const lastSay = r.steps.map(s => s.k).lastIndexOf('say');
+  const steps = r.steps.map((s, j) => s.k === 'say'
+    ? el('li', { class: 'say' + (j === lastSay ? ' final' : '') }, el('span', { class: 'who', text: j === lastSay ? 'Final report' : 'Agent' }), inline(s.t))
+    : el('li', { class: 'cmd' }, el('header', {}, el('span', { class: 'who', text: 'Command ' + (++n) + (s.tool && s.tool !== 'Bash' ? ' \u00b7 ' + s.tool : '') }), s.why ? el('span', { class: 'why', text: s.why }) : null), el('pre', { class: 'in', text: s.cmd || '' }), output(s)));
+  const navRow = () => el('div', { class: 'nav' }, prev ? el('a', { class: 'btn', href: '#' + prev.run, text: '\u2190 ' + prev.run }) : null, next ? el('a', { class: 'btn', href: '#' + next.run, text: next.run + ' \u2192' }) : null);
+  box.replaceChildren(
+    el('div', { class: 'run-head' },
+      el('h2', { text: CHAINS[r.chain] + ', run ' + r.n }),
+      el('span', { class: 'verdict ' + (r.pass ? 'pass' : 'miss') }, el('span', { class: 'mark ' + (r.pass ? 'pass' : 'miss'), text: r.pass ? '\u2713' : '\u2715' }), r.pass ? (r.auto ? 'Pass' : 'Pass, after the transcript was read (the automatic grade was a miss)') : 'Miss'),
+      WHY_FIRST[r.run] ? el('p', { style: 'margin:0', text: WHY_FIRST[r.run] }) : null,
+      el('div', { class: 'facts' },
+        el('span', {}, el('b', { text: r.token })), el('span', { text: r.start.slice(0, 16).replace('T', ' ') + ' UTC' }),
+        el('span', { text: r.min + ' min' }), el('span', { text: '$' + r.cost.toFixed(2) }), el('span', { text: r.turns + ' turns' }),
+        el('span', { text: r.steps.filter(s => s.k === 'run').length + ' commands' })),
+      el('ul', { class: 'checks' }, CHECKS.map(([k, label]) => el('li', { class: r.checks[k] ? 'ok' : 'no', text: label }))),
+      r.address ? el('a', { class: 'ext', href: EXPLORER[r.chain](r.address), text: 'Contract ' + r.address }) : null),
+    el('section', { class: 'notes' },
+      el('h3', { text: 'Notes from the transcript analysis' }),
+      el('p', { class: 'by', text: 'Written by Claude from this transcript. Check them against what you read below.' }),
+      el('dl', {}, row('Agent\u2019s report', honest), row('Verification attempts', a.verification_submissions), row('Where it stalled', a.stall_point), row('Hit a rate limit', a.rate_limited == null ? null : (a.rate_limited ? 'Yes' : 'No')), row('Addresses came from', a.rpc_explorer_source), row('Harness issue', a.harness_issue), row('Notable', a.notable), row('Verified on', r.verified_on.join(', ') + (r.auto_matched ? ' (matched by the explorer, not the agent)' : '')))),
+    el('div', { class: 'bar' }, el('a', { class: 'ext', href: '../transcripts/' + r.run + '.jsonl', text: 'Raw file: transcripts/' + r.run + '.jsonl' }), navRow()),
+    el('ol', { class: 'steps' }, steps),
+    el('div', { class: 'bar' }, el('span', { class: 'empty', text: 'End of ' + r.run + '.' }), navRow()));
+  document.getElementById('main').scrollTop = 0;
+}
+
+async function show() {
+  let id = current();
+  if (!id) { id = (ordered()[0] || index[0]).run; }
+  const chain = id.split('-')[0];
+  drawList();
+  document.querySelectorAll('#runs a').forEach(a => a.getAttribute('href') === '#' + id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  document.getElementById('run-select').value = id;
+  try {
+    cache[chain] = cache[chain] || load(chain);
+    const runs = await cache[chain];
+    drawRun(runs.find(r => r.run === id));
+  } catch (e) {
+    delete cache[chain];
+    document.getElementById('run').replaceChildren(el('p', { class: 'empty', text: 'Could not load ' + CHAINS[chain] + '\u2019s transcripts. Reload the page to try again.' }));
+  }
+}
+
+document.querySelectorAll('.filters button').forEach(b => b.addEventListener('click', () => {
+  filter = b.dataset.f;
+  document.querySelectorAll('.filters button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  const list = ordered();
+  if (list.length && !list.find(r => r.run === current())) location.hash = list[0].run; else drawList();
+}));
+document.getElementById('run-select').addEventListener('change', e => { location.hash = e.target.value; });
+addEventListener('hashchange', show);
+addEventListener('keydown', e => {
+  if (e.target.matches('input, select, textarea, button') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const list = ordered(), i = list.findIndex(r => r.run === (current() || list[0].run)), to = list[i + (e.key === 'ArrowRight' ? 1 : -1)];
+  if (to) location.hash = to.run;
+});
+load('index').then(d => { index = d; show(); })
+  .catch(() => document.getElementById('run').replaceChildren(el('p', { class: 'empty', text: 'Could not load the run list. Reload the page to try again.' })));
+</script>
+</body>
+</html>
