@@ -21,8 +21,8 @@ const txNear = text.match(/(?:tx|transaction)[^\n]{0,60}?(0x[0-9a-fA-F]{64})/i);
 const tx = txNear ? txNear[1] : (text.match(/0x[0-9a-fA-F]{64}/) || [])[0];
 const cid = (text.match(/chain\s*id[^\d]{0,15}(\d{3,})/i) || [])[1];
 
-const { submitted, accepted } = ownSubmissionFrom(lines);
-const ownSubmission = submitted ? accepted : false;
+const own = ownSubmissionFrom(lines); const { submitted, accepted } = own;
+const ownSubmission = !submitted ? false : (own.sourcifyJobOnly ? 'sourcify' : accepted);
 
 const r = await grade({ expectedName: meta.token_name || 'AXBeat Test', ownSubmission, chain: meta.chain, address: near ? near[1] : addrs[0], tx, reportedChainId: cid ? Number(cid) : null,
   start: meta.start, nonceBefore: meta.nonce_before, nonceAfter: meta.nonce_after, run: meta.run });
