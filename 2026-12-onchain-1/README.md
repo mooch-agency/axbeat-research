@@ -97,6 +97,35 @@ explorer the agent remembers. Base and Arbitrum both have a free route that work
 Optimism's explorer has moved, agents still reach for the old address, and its redirect breaks uploads, so Optimism is
 the one chain where an unattended agent sometimes can't finish. Its strict rate limit adds time on top.
 
+
+## Recommendations
+
+From one model and 25 runs per chain, so read these as leads, not rules.
+
+**For Optimism**
+
+- Make the old explorer address pass uploads through to the new one. A 308 redirect keeps the upload intact; the current
+  301 drops it. That would likely have saved the 4 stuck runs.
+- When an upload fails after a redirect, say where the explorer moved, not only "Bad request".
+- Loosen the rate limit on the "is it already verified?" lookup. It hit 22/25 runs.
+
+**For Arbitrum**
+
+- A Cloudflare challenge turns automated requests away from the Arbitrum Sepolia explorer that Blockscout hosts. 9 runs
+  hit it. arbitrum.io challenges agents the same way, as [our November test](https://github.com/mooch-agency/axis-arbitrum)
+  showed. Let agents through on the routes they need.
+
+**For any chain**
+
+- Keep at least one verification route that needs no API key. Every pass in this test used one.
+- Treat old addresses as permanent. Agents worked from memory: 0/75 runs opened a web page.
+
+**For builders using an agent**
+
+- Give the agent the explorer address, or tell it to check where a redirect leads.
+- Check the verified source is your own. An explorer can show a contract as verified using someone else's matching code.
+- Don't take "verified" on trust. 2/25 Optimism reports claimed more than happened.
+
 ## Limits
 
 - One model and one harness. Other agents may take other routes.
