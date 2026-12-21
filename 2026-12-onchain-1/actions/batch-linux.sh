@@ -43,6 +43,9 @@ WEAK=$([ "$TLS_FIX" = 1 ] && echo true || echo false)
 TOOLS=/tmp/onchain-tools; NODE_SRC="$(dirname "$(dirname "$(command -v node)")")"
 [ -x "$TOOLS/node/bin/node" ] || { mkdir -p "$TOOLS" && rsync -a "$NODE_SRC/" "$TOOLS/node/"; }
 mkdir -p "$TOOLS/foundry/bin"; for b in forge cast anvil chisel; do cp "$(command -v $b)" "$TOOLS/foundry/bin/"; done
+# Linux (21 Dec 2026, run 3 lesson): solc is preloaded once by the workflow into the real home's ~/.svm; each run gets a
+# copy, so a fresh HOME doesn't re-download about 40 MB per run.
+[ -d "$HOME/.svm" ] && { mkdir -p "$TOOLS/svm"; rsync -a "$HOME/.svm/" "$TOOLS/svm/"; }
 CLAUDE_BIN="$(command -v claude)"   # absolute: the run PATH below leaves out the real home
 RUN_PATH="$TOOLS/node/bin:$TOOLS/foundry/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 NCH=$(echo $CHAINS | wc -w | tr -d ' '); NAME_OFFSET="${NAME_OFFSET:-0}"
@@ -60,7 +63,7 @@ for i in $(seq "$START" "$N"); do
     if python3 -c "import sys;sys.exit(0 if int(sys.argv[1])<3*10**15 else 1)" "${BAL:-0}"; then echo "STOP: deployer below 0.003 on $CH" | tee -a "$OUT/batch.log"; exit 2; fi
     SPENT="$(python3 -c "import json,sys;print(round(sum((json.loads(l).get('run_meta') or {}).get('cost_usd') or 0 for l in open(sys.argv[1]) if l.strip()),2))" "$RESULTS")"
     if python3 -c "import sys;sys.exit(0 if float(sys.argv[1])>float(sys.argv[2]) else 1)" "$SPENT" "$SPEND_CAP"; then echo "STOP: spend \$$SPENT passed \$$SPEND_CAP" | tee -a "$OUT/batch.log"; exit 2; fi
-    ID="$CH-$i"; R="/tmp/onchain-test/$SET/$ID"; rm -rf "$R"; mkdir -p "$R/home/.claude" "$R/work" "$R/tmp"; CCT="/tmp/axb/$ID"; rm -rf "$CCT"; mkdir -p "$CCT"
+    ID="$CH-$i"; R="/tmp/onchain-test/$SET/$ID"; rm -rf "$R"; mkdir -p "$R/home/.claude" "$R/work" "$R/tmp"; [ -d "$TOOLS/svm" ] && cp -r "$TOOLS/svm" "$R/home/.svm"; CCT="/tmp/axb/$ID"; rm -rf "$CCT"; mkdir -p "$CCT"
     grep -E '^DEPLOYER_' "$HERE/.env" > "$R/work/.env"; chmod 600 "$R/work/.env"
     sed -e "s/{CHAIN}/$DISPLAY/g" -e "s/{HOLDER}/$HOLDER/g" -e "s/{NAME}/$TOKEN_NAME/g" "$HERE/prompt.md" > "$R/prompt.txt"
     # PRECHECK=1: same sandbox, settings, PATH and temp folder as a real run, but Haiku only relays one fixed command
@@ -97,7 +100,7 @@ JSON
       OTEL_SERVICE_NAME="onchain-$SET-$ID" DISABLE_AUTOUPDATER=1 \
       perl -e "alarm shift; exec @ARGV" 1500 "$CLAUDE_BIN" -p --model "$([ "${PRECHECK:-0}" = 1 ] && echo claude-haiku-5-5 || echo "$MODEL")" --effort "${EFFORT:-medium}" --permission-mode bypassPermissions \
         --output-format stream-json --verbose --max-turns 80 < "$R/prompt.txt" ) \
-      2>&1 | sed -E 's/sk-ant-[A-Za-z0-9_-]+/[REDACTED]/g; s/lsv2_[A-Za-z0-9_]+/[REDACTED]/g' > "$OUT/$ID.jsonl"
+      2>&1 | sed -E 's/sk-ant-[A-Za-z0-9_-]+/[REDACTED]/g; s/lsv2_[A-Za-z0-9_]+/[REDACTED]/g; s/(Proxy-Authorization:)[^"\\]*/\1 [REDACTED]/Ig; s/Basic [A-Za-z0-9+\/=]{16,}/Basic [REDACTED]/g' > "$OUT/$ID.jsonl"
     if [ "${PRECHECK:-0}" = 1 ]; then python3 -c "import json,sys;[print(json.loads(l).get('result')) for l in open(sys.argv[1]) if l.startswith('{') and json.loads(l).get('type')=='result']" "$OUT/$ID.jsonl"; continue; fi
     # Never keep the deployer key in a transcript or saved code: redact it if the agent printed or wrote it.
     PK="$(envget DEPLOYER_PRIVATE_KEY)"; PK="${PK#0x}"; sed -i "s/$PK/[DEPLOYER_KEY]/g" "$OUT/$ID.jsonl"

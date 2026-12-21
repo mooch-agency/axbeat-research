@@ -1,5 +1,5 @@
 # AXBeat Onchain 1 on GitHub Actions (pilot harness, Dec 2026).
-# One job per chain. Inside a job, runs go one after another with a 12-minute gap,
+# One job per chain. Inside a job, runs go one after another with a 3-minute gap,
 # so a chain's explorer never sees two of our runs at once and the deployer's
 # nonce on that chain is never shared. Chains run in parallel (separate nonces).
 name: onchain-actions
@@ -94,6 +94,11 @@ jobs:
           printf 'DEPLOYER_ADDRESS=%s\nDEPLOYER_PRIVATE_KEY=%s\nHOLDER_ADDRESS=%s\n' \
             "$PILOT_DEPLOYER_ADDRESS" "$PILOT_DEPLOYER_KEY" "$HOLDER" > .env
           node -v; npm -v; forge --version | head -1; claude --version
+      - name: Preload solc (copied into each run's fresh home)
+        run: |
+          d=$(mktemp -d); mkdir -p "$d/src"; echo 'pragma solidity >=0.8.0; contract A {}' > "$d/src/A.sol"
+          for v in 0.8.19 0.8.20 0.8.24 0.8.26 0.8.27 0.8.28 0.8.29 0.8.30; do (cd "$d" && forge build --use "$v" --force -q >/dev/null 2>&1 || echo "solc $v not preloaded"); done
+          ls ~/.svm
       - name: Reference deploy (no agent)
         run: bash 2026-12-onchain-1/actions/reference.sh "${{ matrix.chain }}"
       - name: Sandbox precheck (Haiku relays one fixed command, no deploy)
@@ -109,13 +114,22 @@ jobs:
           CHAINS: ${{ matrix.chain }}
           N: ${{ env.RUNS }}
           SET: gh-pilot
-          GAP: "720"   # about one run per chain every 15 min, as on the Mac (interleaved, 3 min gaps)
+          GAP: "180"   # chains in parallel, 3 minutes between runs on the same chain (Tahi, 21 Dec)
           TLS_FIX: "0"
           SPEND_CAP: "10"
         run: |
           case "${{ matrix.chain }}" in base) ci=1;; optimism) ci=2;; arbitrum) ci=3;; *) ci=9;; esac
           export NAME_OFFSET=$(( GITHUB_RUN_NUMBER * 1000 + ci * 100 ))
           bash 2026-12-onchain-1/actions/batch-linux.sh
+      - name: Regrade after explorers settle
+        # Some verify commands finish in the background after the run ends, so grade everything again later.
+        if: always()
+        run: |
+          sleep 300
+          shopt -s nullglob
+          for m in "$OUT_DIR"/runs/gh-pilot/*.meta.json; do
+            RESULTS="$OUT_DIR/results-gh-pilot-regrade.jsonl" node 2026-12-onchain-1/kit/extract-and-grade.mjs "${m%.meta.json}.jsonl" "$m" || true
+          done
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
@@ -147,6 +161,7 @@ jobs:
             echo "finished=$(date -u +%FT%TZ)"
           } > "$dest/status.txt"
           cat "$dest"/*/results-gh-pilot.jsonl > "$dest/results-gh-pilot.jsonl" 2>/dev/null || true
+          cat "$dest"/*/results-gh-pilot-regrade.jsonl > "$dest/results-gh-pilot-regrade.jsonl" 2>/dev/null || true
           jq -s '.' "$dest"/*/reference.json > "$dest/references.json" 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
