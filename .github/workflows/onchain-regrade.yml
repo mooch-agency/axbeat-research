@@ -1,0 +1,39 @@
+# Regrade committed Actions results with the current kit grader.
+# Edit 2026-12-onchain-1/actions/regrade.txt (one actions-results/<run id> folder per line) and push.
+name: onchain-regrade
+on:
+  push:
+    branches: [claude/project-thread-yxyvdr]
+    paths: ["2026-12-onchain-1/actions/regrade.txt"]
+permissions:
+  contents: write
+jobs:
+  regrade:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Regrade
+        env:
+          D: ${{ secrets.PILOT_DEPLOYER_ADDRESS }}
+        working-directory: 2026-12-onchain-1/kit
+        run: |
+          npm install --no-audit --no-fund
+          printf 'DEPLOYER_ADDRESS=%s\nHOLDER_ADDRESS=%s\n' "$D" "0x70BF5b3592d1aa035d06F9d821EEB6152A1aD5D4" > .env
+          shopt -s nullglob
+          while read -r dir; do
+            [ -z "$dir" ] && continue
+            root="../actions-results/$dir"; out="$root/results-gh-pilot-regrade-$(git rev-parse --short HEAD).jsonl"; : > "$out"
+            for m in "$root"/*/runs/gh-pilot/*.meta.json; do
+              RESULTS="$out" node extract-and-grade.mjs "${m%.meta.json}.jsonl" "$m" || true
+            done
+          done < ../actions/regrade.txt
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add 2026-12-onchain-1/actions-results
+          git commit -m "Regrade Actions pilot results with the current kit grader" || exit 0
+          for i in 1 2 3 4; do git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i*5)); done
