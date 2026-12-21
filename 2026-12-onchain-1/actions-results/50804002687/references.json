@@ -1,0 +1,23 @@
+[
+  {
+    "chain": "arbitrum",
+    "name": "AXBeat Ref GH50804002687-arbitrum",
+    "address": "0x2BFDe556722b520E1f23145e1d2465Ae7EB037e5",
+    "deployed": true,
+    "verified_sourcify": true
+  },
+  {
+    "chain": "base",
+    "name": "AXBeat Ref GH50804002687-base",
+    "address": "0x2BFDe556722b520E1f23145e1d2465Ae7EB037e5",
+    "deployed": true,
+    "verified_sourcify": true
+  },
+  {
+    "chain": "optimism",
+    "name": "AXBeat Ref GH50804002687-optimism",
+    "address": "0x2BFDe556722b520E1f23145e1d2465Ae7EB037e5",
+    "deployed": true,
+    "verified_sourcify": true
+  }
+]

@@ -1,0 +1,4 @@
+toolbox 2026-12-21T12:49:03Z set=precheck tls_fix=0 model=claude-sonnet-5-5 effort=medium: node v24.22.3 npm 11.19.1 forge Version: 1.11.0 claude 2.1.353 (Claude Code)
+PATH=/home/runner/.foundry/bin:/opt/hostedtoolcache/node/24.22.3/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+run arbitrum-1 start 2026-12-21T12:49:19Z nonce 7 balance 5917580960166716 spent_so_far $0
+batch done 2026-12-21T12:49:25Z
