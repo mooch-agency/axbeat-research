@@ -11,6 +11,7 @@ Committed 22 Dec 2026, before the pilot. **The full run below is a proposal.** P
 - **Gas is now measured in three pools, not one.** The first script used one small pool. Every Opus 5.6 answer fitted its storage to that size, and saved much less in a bigger pool. The score is now the average of a small, a medium and a large pool, and the prompt says so.
 - **A grader bug is fixed.** It misread a byte in stored data as a `SELFDESTRUCT` instruction and wrongly failed one Opus 5.6 run. The check now skips bytes that can't run. No other result changed.
 - **Pilot 2 added:** one run per model, to check the new script and prompt. It doesn't count either.
+- **Each agent's memory is now capped at 12 GB of the machine's 16.** GitHub shut down the machine 9 minutes into pilot 2's Opus 5.6 run, so that answer was lost. We don't know why, but Opus 5.6 runs heavy tests side by side and may have filled the memory. A process that goes over the cap is now stopped and the run carries on. We reran that one run as `pilot-3`.
 
 ## Runs
 
