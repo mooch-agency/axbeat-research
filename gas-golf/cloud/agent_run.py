@@ -27,7 +27,9 @@ def launch(rid, model, prompt, minutes, cap, hard=None, direct=False):
     px.stdin.write(KEY + "\n"); px.stdin.close(); time.sleep(1)
     (sudo("tee", f"{R}/deadline", input=str(int(time.time() + minutes * 60)), stdout=subprocess.DEVNULL, text=True))
     boot = 'cd /home/agent/run/work && exec claude "$@"'
-    args = ["sudo", "-u", "agent", "env", "-i", *[f"{k}={v}" for k, v in env.items()], "bash", "-c", boot, "boot", "-p", "--model", model, "--effort", "medium",
+    # The agent gets 12 GB of the machine's 16, so heavy tests of its own can't take the machine down. A process that goes over is killed, not the run.
+    box = ["sudo", "systemd-run", "--scope", "--quiet", "--collect", "--uid=agent", "--gid=agent", "-p", "MemoryMax=12G", "-p", "MemorySwapMax=0", "-p", "OOMPolicy=continue", "-p", "CPUWeight=50"]
+    args = [*box, "env", "-i", *[f"{k}={v}" for k, v in env.items()], "bash", "-c", boot, "boot", "-p", "--model", model, "--effort", "medium",
             "--permission-mode", "bypassPermissions", "--tools", "Bash,Read,Edit,Write,Grep,Glob", "--strict-mcp-config", "--max-budget-usd", str(cap),
             "--output-format", "stream-json", "--verbose"]
     if direct: args = [*args[:args.index("boot")], "boot"]; args[-2] = "cd /home/agent/run/work && exec bash -s"   # the same user and network, no model
@@ -56,7 +58,7 @@ def launch(rid, model, prompt, minutes, cap, hard=None, direct=False):
     wait = sum(max(0, min([c["started"] for c in calls if c["started"] > a["started"]] or [a["t"]]) - a["started"]) for a in slow)
     META.clear(); META.update({"api_cost_usd": max([a.get("spent", 0) for a in api] or [0]), "api_calls": len(calls), "api_statuses": sorted({str(a["status"]) for a in calls}),
         "rate_limited_calls": sum(a["status"] == 429 for a in calls), "failed_calls": len(slow), "seconds_lost_to_failed_calls": round(wait, 1),
-        "retry_events": sum(e.get("subtype") == "api_retry" for e in ev), "refused_by_proxy": [a for a in api if "refused" in a][:20], "leftover_processes": left})
+        "retry_events": sum(e.get("subtype") == "api_retry" for e in ev), "refused_by_proxy": [a for a in api if "refused" in a][:20], "leftover_processes": left, "memory_kills": subprocess.run("sudo dmesg | grep -c 'Killed process'", shell=True, capture_output=True, text=True).stdout.strip()})
     if ended == "finished" and any(a.get("cost_limit") for a in api): ended = "cost limit"
     if ended == "finished":
         if not res: ended = "error: no result"
@@ -84,6 +86,7 @@ for u in https://example.com https://raw.githubusercontent.com https://api.anthr
 curl -sS -m 5 --noproxy '*' http://1.1.1.1 2>&1 | head -1; getent hosts example.com || echo "no DNS"; resolvectl query example.com 2>&1 | head -1; curl -sS -m 5 -6 https://[2606:4700:4700::1111] 2>&1 | head -1
 curl -sS -m 8 http://127.0.0.1:8899/v1/messages -H 'content-type: application/json' -H 'anthropic-version: 2023-06-01' -d '{"model":"claude-opus-5-6","max_tokens":5,"messages":[{"role":"user","content":"hi"}]}'; echo
  forge --version | head -1; cast block-number --rpc-url https://mainnet.base.org 2>&1 | head -1
+cat /proc/self/cgroup; free -g | sed -n 2,3p; python3 -c "b=[bytearray(b'x'*(1<<30)) for _ in range(14)]; print('used 14 GB, no limit')"; echo "after memory test: $?"
 ./gas.sh; forge build 2>&1 | grep -iE "success|error" | head -2; find / -name "Attacks.t.sol" -o -name "grade.py" 2>/dev/null | head; echo done'''
     rows = []
     res, ended, secs, _ = launch("commands", "claude-haiku-5-5", cmd, 6, 0.5, 0.8, direct=True)
