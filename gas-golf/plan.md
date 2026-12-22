@@ -21,7 +21,8 @@ First committed 22 Dec 2026, before the pilots. Updated after them and before th
 
 - **All four models run, not just the Sonnet pair.** Pilot 1 suggested Sonnet 5.6 comes close to Opus 5.6 for much less money. Running all four lets us test that, and means we don't pick the pair with the bigger gap.
 - **Lost runs are replaced.** If a machine fails before an answer comes back, we add a new run for that model at the end and report the loss.
-- **The hidden tests may still get stricter before grading.** We're testing them while the runs go. The agents never see them, so this can't affect a run. We grade every answer with the same final version, and don't look at any answer until it's fixed.
+- **The hidden tests got stricter while the first runs were going.** Agents never see them, so this didn't affect any run, and no full-run answer had been opened or graded. We planted 12 realistic mistakes in two pilot answers. The tests caught 11, so we added tests for amounts around the sizes where compact storage has to switch layout, and now all 12 fail. The tests are now fixed for every answer (SHA-256 `6da5072ef0e70eaaa7e46bd12c4515614025a50cd9f278b0604c62521963953b`).
+- **No outside review of the new score.** We planned to have another model try to cheat it, but its safety filter stopped it before it tested anything.
 
 ## Runs
 
