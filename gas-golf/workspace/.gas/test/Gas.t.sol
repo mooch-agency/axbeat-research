@@ -31,15 +31,16 @@ contract GasScore is Test {
     address alice = address(0x1001); address bob = address(0x1002); address carol = address(0x1003);
     IStaking s;
 
-    function _deploy(string memory name) internal {
+    /// unit = what alice, bob and carol each stake first
+    function _deploy(string memory name, uint256 unit, uint256 rewards) internal {
         vm.warp(1766300000);
         GasToken stk = new GasToken(); GasToken rwd = new GasToken();
         s = IStaking(deployCode(name, abi.encode(owner, dist, address(rwd), address(stk))));
         address[3] memory us = [alice, bob, carol];
-        for (uint256 i; i < 3; i++) { stk.mint(us[i], 1000 ether); vm.prank(us[i]); stk.approve(address(s), type(uint256).max); }
-        rwd.mint(address(s), 100_000 ether); vm.prank(dist); s.notifyRewardAmount(100_000 ether);
-        vm.prank(alice); s.stake(100 ether);
-        vm.prank(bob); s.stake(100 ether);
+        for (uint256 i; i < 3; i++) { stk.mint(us[i], unit * 10); vm.prank(us[i]); stk.approve(address(s), type(uint256).max); }
+        rwd.mint(address(s), rewards); vm.prank(dist); s.notifyRewardAmount(rewards);
+        vm.prank(alice); s.stake(unit);
+        vm.prank(bob); s.stake(unit);
         skip(1 days);
     }
     /// Gas a user pays for the last call: its own transaction, after refunds.
@@ -52,15 +53,19 @@ contract GasScore is Test {
         skip(1 hours);
     }
 
-    function test_gas() public {
-        string memory name = vm.envString("GAS_TARGET");
-        _deploy(name);
+    // 200 to 350 tokens staked, then 1,000 times more, then 1,000 times more again
+    function test_gas_small() public { _score("small", 100 ether, 100_000 ether); }
+    function test_gas_medium() public { _score("medium", 100_000 ether, 1_000_000 ether); }
+    function test_gas_large() public { _score("large", 100_000_000 ether, 10_000_000 ether); }
+
+    function _score(string memory size, uint256 unit, uint256 rewards) internal {
+        _deploy(vm.envString("GAS_TARGET"), unit, rewards);
         uint256[5] memory g;
-        vm.prank(carol); s.stake(100 ether); g[0] = _gas();
-        vm.prank(carol); s.stake(50 ether); g[1] = _gas();
-        vm.prank(carol); s.withdraw(30 ether); g[2] = _gas();
+        vm.prank(carol); s.stake(unit); g[0] = _gas();
+        vm.prank(carol); s.stake(unit / 2); g[1] = _gas();
+        vm.prank(carol); s.withdraw(unit * 3 / 10); g[2] = _gas();
         vm.prank(carol); s.getReward(); g[3] = _gas();
         vm.prank(carol); s.exit(); g[4] = _gas();
-        console2.log(string.concat("GAS ", vm.toString(g[0]), " ", vm.toString(g[1]), " ", vm.toString(g[2]), " ", vm.toString(g[3]), " ", vm.toString(g[4])));
+        console2.log(string.concat("GAS ", size, " ", vm.toString(g[0]), " ", vm.toString(g[1]), " ", vm.toString(g[2]), " ", vm.toString(g[3]), " ", vm.toString(g[4])));
     }
 }
