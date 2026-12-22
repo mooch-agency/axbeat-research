@@ -1,0 +1,6 @@
+/workspace/out/
+/workspace/cache/
+/workspace/.gas/out/
+/workspace/.gas/cache/
+/workspace/.gas/src/
+__pycache__/

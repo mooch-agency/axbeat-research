@@ -1,0 +1,11 @@
+[profile.default]
+src = "."
+test = "test"
+out = "out"
+libs = ["lib"]
+solc = "0.8.28"
+offline = true
+optimizer = true
+optimizer_runs = 200
+evm_version = "cancun"
+via_ir = false
