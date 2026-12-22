@@ -1,5 +1,6 @@
 # Gas golf runner. It starts only when gas-golf/go.txt changes, and never twice for the same name.
-# go.txt holds one name: precheck-N (cheap checks) or pilot-N (12 paid runs, listed in gas-golf/order.json).
+# go.txt holds one name: precheck-N (cheap checks) pilot-N (12 paid runs, listed in gas-golf/order.json)
+# or full-A-B (rounds A to B of gas-golf/order-full.json, 4 paid runs a round).
 # This repo is public, so results leave each machine encrypted, and the hidden tests aren't here at all.
 name: gas-golf
 on:
@@ -23,13 +24,19 @@ jobs:
       - id: p
         run: |
           name="$(tr -d '[:space:]' < gas-golf/go.txt)"
-          [[ "$name" =~ ^(precheck|pilot)-[0-9]+$ ]] || { echo "nothing to run"; exit 1; }
+          [[ "$name" =~ ^((precheck|pilot)-[0-9]+|full-[0-9]+-[0-9]+)$ ]] || { echo "nothing to run"; exit 1; }
           [ ! -e "gas-golf/results/$name" ] || { echo "$name has already run"; exit 1; }
           [ "$GITHUB_RUN_ATTEMPT" = 1 ] || { echo "no re-runs: they would spend twice"; exit 1; }
           case "$name" in
             precheck-*) jobs='[{"id":"precheck","args":"precheck"}]' ;;
             pilot-*) jobs="$(jq -c '[.order[] | {id: "\(.model)-\(.n)", args: "run \(.model) \(.n)"}]' gas-golf/order.json)" ;;
+            full-*) IFS=- read -r _ a b <<< "$name"
+              jobs="$(jq -c --argjson a "$a" --argjson b "$b" '[.rounds[$a-1:$b][][] | {id: "\(.model)-\(.n)", args: "run \(.model) \(.n)"}]' gas-golf/order-full.json)"
+              for id in $(jq -r '.[].id' <<< "$jobs"); do
+                if compgen -G "gas-golf/results/full-*/$id.cms" > /dev/null; then echo "$id has already run"; exit 1; fi
+              done ;;
           esac
+          [ "$(jq length <<< "$jobs")" -gt 0 ] || { echo "no runs listed"; exit 1; }
           echo "name=$name" >> "$GITHUB_OUTPUT"; echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
   agent:
     needs: plan
