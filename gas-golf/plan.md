@@ -1,13 +1,13 @@
 # Gas golf: the plan, written before any counted run
 
-Committed 22 Dec 2026, before the pilot and the full run.
+Committed 22 Dec 2026, before the pilot. **The full run below is a proposal.** People read the pilot's results first and then decide on it. Any change will be listed here before the full run starts.
 
 **Question:** does Sonnet 5.6 save more gas than Sonnet 5.5 without breaking the contract, and how much time and money does each run use?
 
 ## Runs
 
 1. **Pilot:** Opus 5.5, Opus 5.6, Sonnet 5.5 and Sonnet 5.6, 3 runs each (`order.json`). It finds problems in the test. None of it counts.
-2. **Full run:** Sonnet 5.5 and Sonnet 5.6, 20 new runs each, in the random order in `order-full.json`. We picked this pair on price, before seeing any pilot result.
+2. **Full run (proposed):** Sonnet 5.5 and Sonnet 5.6, 20 new runs each, in the random order in `order-full.json`. We picked this pair on price, before seeing any pilot result.
 
 - Every run gets the same prompt (`prompt.txt`), files (`workspace/`), 20 minutes, `medium` effort and Claude Code version.
 - Each run stops at $4.50 and can't pass $4.90. The full run stops before it could pass $100, even if that means fewer than 40 runs. Rounds are always whole, with 2 runs per model.
@@ -39,7 +39,7 @@ With 20 runs each, only a large gap in pass rate would show.
 
 ## Between the pilot and the full run
 
-We may fix gaps in the hidden tests and small runner bugs, and we'll list each one. The full run doesn't start if the prompt, contract, score or time limit needs to change, the answers look memorised, or the Sonnet scores all land within 1 point of each other.
+We may fix gaps in the hidden tests and small runner bugs, and we'll list each one. We may also change the test itself, for example if the answers look memorised or the scores all land within 1 point of each other. The pilot's results still won't count.
 
 ## Limits
 
