@@ -1,4 +1,4 @@
-# Gas golf: Claude 5.6 vs 5.5 (pilot, in progress)
+# Gas golf: Claude 5.6 vs 5.5 (in progress)
 
 Each agent gets the Synthetix StakingRewards contract (npm synthetix@2.27.2, MIT) and cuts its gas without changing what it does.
 

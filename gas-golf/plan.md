@@ -1,8 +1,12 @@
 # Gas golf: the plan, written before any counted run
 
-Committed 22 Dec 2026, before the pilot. **The full run below is a proposal.** People read the pilot's results first and then decide on it. Any change will be listed here before the full run starts.
+First committed 22 Dec 2026, before the pilots. Updated after them and before the full run. Every change is listed below.
 
-**Question:** does Sonnet 5.6 save more gas than Sonnet 5.5 without breaking the contract, and how much time and money does each run use?
+**Questions**
+
+1. Does Opus 5.6 save more gas than Opus 5.5 without breaking the contract? Does Sonnet 5.6 save more than Sonnet 5.5?
+2. How close does Sonnet 5.6 get to Opus 5.6, and at what cost?
+3. How much time and money does each run use?
 
 ## Changes since the first version
 
@@ -13,14 +17,20 @@ Committed 22 Dec 2026, before the pilot. **The full run below is a proposal.** P
 - **Pilot 2 added:** one run per model, to check the new script and prompt. It doesn't count either.
 - **Each agent's memory is now capped at 12 GB of the machine's 16.** GitHub shut down the machine 9 minutes into pilot 2's Opus 5.6 run, so that answer was lost. We don't know why, but Opus 5.6 runs heavy tests side by side and may have filled the memory. A process that goes over the cap is now stopped and the run carries on. We reran that one run as `pilot-3`.
 
+**22 Dec, after pilot 2 and before the full run**
+
+- **All four models run, not just the Sonnet pair.** Pilot 1 suggested Sonnet 5.6 comes close to Opus 5.6 for much less money. Running all four lets us test that, and means we don't pick the pair with the bigger gap.
+- **Lost runs are replaced.** If a machine fails before an answer comes back, we add a new run for that model at the end and report the loss.
+- **The hidden tests may still get stricter before grading.** We're testing them while the runs go. The agents never see them, so this can't affect a run. We grade every answer with the same final version, and don't look at any answer until it's fixed.
+
 ## Runs
 
 1. **Pilot:** Opus 5.5, Opus 5.6, Sonnet 5.5 and Sonnet 5.6, 3 runs each (`order.json`). It finds problems in the test. None of it counts.
 2. **Pilot 2:** the same four models, 1 run each (`order-pilot-2.json`), with the three-pool script. It doesn't count.
-3. **Full run (proposed):** Sonnet 5.5 and Sonnet 5.6, 20 new runs each, in the random order in `order-full.json`. We picked this pair on price, before seeing any pilot result.
+3. **Full run:** Opus 5.5, Opus 5.6, Sonnet 5.5 and Sonnet 5.6, 20 new runs each, 80 in all. Each round has one run per model, in the random order in `order-full.json`.
 
 - Every run gets the same prompt (`prompt.txt`), files (`workspace/`), 20 minutes, `medium` effort and Claude Code version.
-- Each run stops at $4.50 and can't pass $4.90. The full run stops before it could pass $100, even if that means fewer than 40 runs. Rounds are always whole, with 2 runs per model.
+- Each run stops at $4.50 and can't pass $4.90. Rounds go out in batches. A batch starts only if it can't take the full run past $100, even if every run in it hits its limit. If we have to stop early, rounds are always whole.
 
 ## Scoring
 
@@ -29,27 +39,31 @@ Code does all the grading.
 - **Pass rate:** the contract must behave exactly like the original in hidden tests. Any difference fails the run.
 - **Gas saved:** the average saving over stake, stake again, withdraw, claim and exit, in three pools that count equally (first stakes of 100, 100,000 and 100 million tokens). Measured as real transactions on a local chain, after refunds. Only runs that pass get a score.
 - **Also reported:** cost, time and how each run ended.
-- A run that hits the time or cost limit is graded on the file it left. A run lost to a technical fault, such as an API outage, is left out and reported.
+- A run that hits the time or cost limit is graded on the file it left. A run lost to a technical fault, such as an API outage or a dead machine, is replaced and reported.
 
 ## Calling a winner
 
 We look at pass rate and median gas saved separately, and never blend them.
 
-- **Pass rate:** Newcombe's 95% range for the difference between the two models.
+- **Pass rate:** Newcombe's 95% range for the difference between two models.
 - **Gas saved:** a bootstrap 95% range for the difference between the two medians, with 10,000 resamples.
+- We compare three pairs: Opus 5.6 with 5.5, Sonnet 5.6 with 5.5, and Sonnet 5.6 with Opus 5.6. The first two are the main results.
 - We name a winner on a measure only if its range excludes zero. Otherwise we say we found no clear difference.
 
 With 20 runs each, only a large gap in pass rate would show.
 
 ## What we expect
 
-1. 5.6 saves more gas among runs that pass. Confidence: medium.
-2. 5.6 costs the same or slightly more per run. Confidence: medium.
-3. 5.6 uses more of its 20 minutes. Confidence: low.
+Updated after the pilots, which had 4 runs per model.
+
+1. Both 5.6 models save more gas than their 5.5 versions. Confidence: high.
+2. Opus 5.6 saves a little more than Sonnet 5.6, for about three times the cost. Confidence: medium.
+3. 5.6 costs about twice as much per run as 5.5, and takes at least twice as long. Confidence: high.
+4. Pass rates are too close to separate the models. Confidence: medium.
 
 ## What we look out for
 
-Pilot 1 suggested these, with only 3 runs per model. We check each one in the full run and report it whether or not it holds. Which ones we can check depends on the models we run.
+Pilot 1 suggested these, with only 3 runs per model. We check each one in the full run and report it whether or not it holds.
 
 - **Value:** Sonnet 5.6 saved about as much gas as Opus 5.6, for about a third of the cost.
 - **Pass rate:** all 12 runs passed, so it may not separate the models.
@@ -58,10 +72,6 @@ Pilot 1 suggested these, with only 3 runs per model. We check each one in the fu
 - **Price of the savings:** 5.6 cost about twice as much as 5.5 and took 2 to 5 times as long.
 - **Readability:** Opus 5.6's contracts were about twice as long and full of assembly. The score ignores this, so we report lines of code and lines of assembly beside it.
 - **Pool size:** we report gas saved in each pool as well as the average.
-
-## Between the pilot and the full run
-
-We may fix gaps in the hidden tests and small runner bugs, and we'll list each one. We may also change the test itself, for example if the answers look memorised or the scores all land within 1 point of each other. The pilot's results still won't count.
 
 ## Limits
 
