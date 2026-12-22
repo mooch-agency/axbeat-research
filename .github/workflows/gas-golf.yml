@@ -27,7 +27,7 @@ jobs:
           [ ! -e "gas-golf/results/$name" ] || { echo "$name has already run"; exit 1; }
           [ "$GITHUB_RUN_ATTEMPT" = 1 ] || { echo "no re-runs: they would spend twice"; exit 1; }
           case "$name" in
-            precheck-*) jobs='[{"id":"precheck","args":"precheck"},{"id":"rehearsal","args":"run claude-haiku-5-5 0"}]' ;;
+            precheck-*) jobs='[{"id":"precheck","args":"precheck"}]' ;;
             pilot-*) jobs="$(jq -c '[.order[] | {id: "\(.model)-\(.n)", args: "run \(.model) \(.n)"}]' gas-golf/order.json)" ;;
           esac
           echo "name=$name" >> "$GITHUB_OUTPUT"; echo "jobs=$jobs" >> "$GITHUB_OUTPUT"

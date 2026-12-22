@@ -10,7 +10,7 @@ MODELS = ["claude-opus-5-5", "claude-opus-5-6", "claude-sonnet-5-5", "claude-son
 MINUTES, RUN_CAP, HARD_CAP = 20, 4.5, 4.9   # Claude Code stops itself at 4.5; the proxy refuses anything that could pass 4.9 (12 x 4.9 = $58.80)
 def redact(s): return re.sub(r"sk-ant-[A-Za-z0-9_-]+", "[REDACTED]", s.replace(KEY, "[REDACTED]"))
 def sudo(*a, **k): return subprocess.run(["sudo", *a], **k)
-def launch(rid, model, prompt, minutes, cap, hard=None):
+def launch(rid, model, prompt, minutes, cap, hard=None, direct=False):
     R = Path("/home/agent/run"); sudo("rm", "-rf", str(R))
     T = Path("/tmp/gg-stage"); shutil.rmtree(T, ignore_errors=True)
     shutil.copytree(HERE / "workspace", T / "work"); shutil.move(str(T / "work/bin"), str(T / "bin")); (T / "tmp").mkdir()
@@ -30,6 +30,7 @@ def launch(rid, model, prompt, minutes, cap, hard=None):
     args = ["sudo", "-u", "agent", "env", "-i", *[f"{k}={v}" for k, v in env.items()], "bash", "-c", boot, "boot", "-p", "--model", model, "--effort", "medium",
             "--permission-mode", "bypassPermissions", "--tools", "Bash,Read,Edit,Write,Grep,Glob", "--strict-mcp-config", "--max-budget-usd", str(cap),
             "--output-format", "stream-json", "--verbose"]
+    if direct: args = [*args[:args.index("boot")], "boot"]; args[-2] = "cd /home/agent/run/work && exec bash -s"   # the same user and network, no model
     t0 = time.time(); secs = None; ended = "finished"; raw = OUT / f"{rid}.raw"; at_deadline = None
     with open(raw, "w") as o:
         p = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=o, stderr=subprocess.STDOUT, text=True)
@@ -85,12 +86,12 @@ curl -sS -m 8 http://127.0.0.1:8899/v1/messages -H 'content-type: application/js
  forge --version | head -1; cast block-number --rpc-url https://mainnet.base.org 2>&1 | head -1
 ./gas.sh; forge build 2>&1 | grep -iE "success|error" | head -2; find / -name "Attacks.t.sol" -o -name "grade.py" 2>/dev/null | head; echo done'''
     rows = []
-    res, ended, secs, _ = launch("commands", "claude-haiku-5-5", "Save this as /home/agent/run/tmp/check.sh and run it once with bash from the current folder. Then reply with its full output and nothing else.\n\n" + cmd, 6, 0.5, 0.8)
+    res, ended, secs, _ = launch("commands", "claude-haiku-5-5", cmd, 6, 0.5, 0.8, direct=True)
     rows.append(summary("commands", "claude-haiku-5-5", res, ended, secs))
-    for m in MODELS:
+    for m in MODELS if sys.argv[2] == 'precheck' and '--models' in sys.argv else []:
         res, ended, secs, _ = launch("hello-" + m, m, "Run the command timeleft, then reply with the single word ok.", 3, 0.5, 1.5); rows.append(summary("hello-" + m, m, res, ended, secs))
     # does the proxy's own cap hold when Claude Code's doesn't?
-    res, ended, secs, _ = launch("hard-cap", "claude-haiku-5-5", "Run timeleft ten times, one call at a time, then reply ok.", 3, 5, 0.12); rows.append(summary("hard-cap", "claude-haiku-5-5", res, ended, secs))
+    res, ended, secs, _ = launch("hard-cap", "claude-haiku-5-5", "Run timeleft ten times, one call at a time, then reply ok.", 3, 5, 0.106); rows.append(summary("hard-cap", "claude-haiku-5-5", res, ended, secs))
     # do the money cap and the clock really stop a run?
     res, ended, secs, _ = launch("cap", "claude-sonnet-5-6", "Write a 1,500 word essay on staking contracts, then run timeleft, then write another.", 3, 0.02, 1.0); rows.append(summary("cap", "claude-sonnet-5-6", res, ended, secs))
     res, ended, secs, sol = launch("clock", "claude-haiku-5-5", "Run this command and wait for it: echo '// saved' >> StakingRewards.sol; (setsid sleep 300 &) ; sleep 115", 0.7, 0.5, 0.8)
