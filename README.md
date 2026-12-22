@@ -8,6 +8,7 @@ Each test gets its own dated folder holding the method, the exact prompt, raw tr
 
 | Date | Test | Finding |
 |---|---|---|
+| 21 Dec 2026 | [Onchain 1: how agent-friendly are the top L2s?](2026-12-onchain-1/) | Agents deployed a token 75/75 times on the Base, Optimism and Arbitrum testnets, alone and with no API key. They verified its source 25/25 on Base and Arbitrum, and 18/25 on Optimism, whose explorer has moved. |
 | 12 Dec 2026 | [Can an AI agent pay for an API with x402?](2026-12-x402-exa/) | 10/10 fresh agents paid Exa's x402 endpoint exactly once, got results and checked the payment onchain, without opening any docs. 0/10 checked the payee address against a second source. |
 | 6 Nov 2026 | [Can an AI agent read arbitrum.io?](https://github.com/mooch-agency/axis-arbitrum) (separate repo) | With Cloudflare's bot check on, 3 of 4 ways of fetching the site scored 0/5. With it off, 5/5. |
 
