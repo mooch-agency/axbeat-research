@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent 1: all 80 runs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout: fixed run list on the left, one run read top to bottom on the right, in the order it happened. */
+  --paper: #fbfbf9;
+  --panel: #f1f2ee;
+  --ink: #1b1d1c;
+  --quiet: #5c625f;
+  --line: #d9dcd6;
+  --accent: #1f4fd1;
+  --pass: #0a7d3f;
+  --miss: #b3261e;
+  --flag: #8a5a00;
+  --code-bg: #f4f5f1;
+  --display: "Instrument Serif", Georgia, serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #151716; --panel: #1d201e; --ink: #ecefec; --quiet: #a3aaa6; --line: #333835;
+    --accent: #8fb0ff; --pass: #5ecb8c; --miss: #ff8a80; --flag: #e6b450; --code-bg: #1b1e1c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #151716; --panel: #1d201e; --ink: #ecefec; --quiet: #a3aaa6; --line: #333835;
+  --accent: #8fb0ff; --pass: #5ecb8c; --miss: #ff8a80; --flag: #e6b450; --code-bg: #1b1e1c;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 16px/1.55 var(--body); }
+.app { display: grid; grid-template-columns: 290px minmax(0, 1fr); height: 100%; }
+aside { border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+.side-head { padding: 18px 16px 12px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.side-head h1 { font: 400 26px/1.1 var(--display); margin: 0; text-wrap: balance; }
+.side-head p { margin: 0; color: var(--quiet); font-size: 13px; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.filters button { font: 500 13px var(--body); padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); cursor: pointer; }
+.filters button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.runs { overflow-y: auto; min-height: 0; padding: 6px 8px 24px; }
+.runs h2 { font: 600 12px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--quiet); margin: 14px 8px 4px; }
+.runs a { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 14px; font-variant-numeric: tabular-nums; }
+.runs a:hover { background: var(--paper); }
+.runs a[aria-current="true"] { background: var(--paper); box-shadow: inset 3px 0 0 var(--accent); font-weight: 600; }
+.mark { font: 600 12px var(--mono); width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; }
+.mark.pass { color: var(--pass); border: 1.5px solid var(--pass); }
+.mark.miss { color: var(--paper); background: var(--miss); }
+.meta-small { color: var(--quiet); font-size: 12px; display: flex; gap: 6px; align-items: center; }
+.tag { font: 500 11px var(--body); padding: 1px 6px; border-radius: 4px; border: 1px solid var(--flag); color: var(--flag); }
+main { overflow-y: auto; min-height: 0; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 28px 24px 80px; display: flex; flex-direction: column; gap: 22px; }
+.mobile-pick { display: none; }
+.run-head { display: flex; flex-direction: column; gap: 10px; }
+.run-head h2 { font: 400 40px/1.05 var(--display); margin: 0; }
+.verdict { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.verdict.pass { color: var(--pass); } .verdict.miss { color: var(--miss); }
+.facts { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--quiet); font-size: 14px; font-variant-numeric: tabular-nums; }
+.facts b { color: var(--ink); font-weight: 500; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.checks li { font-size: 13px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); }
+.checks li.ok::before { content: "✓ "; color: var(--pass); font-weight: 600; }
+.checks li.no { border-color: var(--miss); color: var(--miss); }
+.checks li.no::before { content: "✕ "; font-weight: 600; }
+.notes { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; background: var(--panel); }
+.notes h3 { margin: 0 0 4px; font: 600 14px var(--body); }
+.notes .by { margin: 0 0 10px; font-size: 13px; color: var(--quiet); }
+.notes dl { margin: 0; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 6px 14px; font-size: 14px; }
+.notes dt { color: var(--quiet); } .notes dd { margin: 0; overflow-wrap: anywhere; }
+.notes ul { margin: 0; padding-left: 18px; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.bar label { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; cursor: pointer; }
+.nav { display: flex; gap: 8px; }
+.btn { font: 500 14px var(--body); padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); cursor: pointer; text-decoration: none; }
+.btn:hover { border-color: var(--ink); }
+.steps { display: flex; flex-direction: column; gap: 14px; list-style: none; margin: 0; padding: 0; }
+.say { max-width: 68ch; white-space: pre-wrap; overflow-wrap: anywhere; }
+.say .who, .cmd .who { display: block; font: 600 12px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--quiet); margin-bottom: 2px; white-space: normal; }
+.say.final { border-left: 3px solid var(--accent); padding-left: 14px; }
+.say code { font: 14px var(--mono); background: var(--code-bg); padding: 1px 4px; border-radius: 3px; }
+.cmd { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.cmd header { padding: 8px 12px; background: var(--panel); display: flex; flex-direction: column; gap: 2px; }
+.cmd .why { font-size: 14px; }
+pre { margin: 0; font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px 12px; }
+pre.in { background: var(--code-bg); border-top: 1px solid var(--line); }
+pre.in::before { content: "$ "; color: var(--quiet); }
+pre.out { border-top: 1px solid var(--line); color: var(--quiet); }
+pre.out.err { color: var(--miss); }
+pre.out.clip { max-height: 300px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.more { display: block; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--line); background: var(--panel); color: var(--accent); font: 500 13px var(--body); padding: 7px 12px; cursor: pointer; }
+.lead { max-width: 68ch; margin: 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 600; color: var(--quiet); font-size: 13px; }
+th, td { padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+td a { color: var(--accent); }
+td.n, th.n { text-align: right; }
+td.n { white-space: nowrap; }
+.scroll { overflow-x: auto; }
+section h3 { font: 600 17px var(--body); margin: 0 0 6px; }
+.empty { color: var(--quiet); }
+a.ext { color: var(--accent); overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  aside { display: none; }
+  .mobile-pick { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+  .mobile-pick select { font: 16px var(--body); padding: 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); max-width: 100%; }
+  .wrap { padding: 18px 16px 64px; }
+  .run-head h2 { font-size: 32px; }
+  .notes dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .notes dd { margin-bottom: 8px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside aria-label="Runs">
+    <div class="side-head"><h1>Agent 1</h1><p>22 Dec 2026. 80 runs, 20 per model.</p></div>
+    <nav class="runs" id="runs"></nav>
+  </aside>
+  <main id="main"><div class="wrap">
+    <label class="mobile-pick" for="run-select">Run <select id="run-select"></select></label>
+    <div id="run" class="wrap" style="padding:0;margin:0;max-width:none"><p class="empty">Loading the runs.</p></div>
+  </div></main>
+</div>
+<script src="data/runs.js"></script>
+<script>
+{
+const MODELS = ['opus-5-5', 'opus-5-6', 'sonnet-5-5', 'sonnet-5-6'];
+const name = m => m.replace(/^(\w)/, c => c.toUpperCase()).replace('-', ' ').replace('-', '.');
+let D = null;
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (v === false || v == null) continue; if (k === 'class') n.className = v; else if (k === 'text') n.textContent = v; else n.setAttribute(k, v); }
+  for (const k of kids.flat()) if (k != null) n.append(k);
+  return n;
+};
+const pct = x => x == null ? 'n/a' : x.toFixed(1) + '%';
+const mins = s => Math.floor(s / 60) + 'm ' + String(Math.round(s % 60)).padStart(2, '0') + 's';
+const mark = r => el('span', { class: 'mark ' + (r.pass ? 'pass' : 'miss'), 'aria-label': r.pass ? 'Pass' : 'Fail', text: r.pass ? '\u2713' : '\u2715' });
+const tag = r => 'Run ' + r.n;
+const label = r => name(r.model) + ', run ' + r.n;
+const usd = x => '$' + x.toFixed(2);
+const loaded = {};
+const load = async m => loaded[m] ??= await new Promise((ok, no) => { const s = el('script', { src: 'data/' + m + '.js' }); s.onload = () => ok(window.RUNS[m]); s.onerror = no; document.head.append(s); });
+const current = () => D.runs.find(r => r.run === location.hash.slice(1)) || null;
+
+function drawList() {
+  const nav = document.getElementById('runs'), sel = document.getElementById('run-select'), cur = current();
+  nav.replaceChildren(el('a', { href: '#overview', 'aria-current': cur ? false : 'true' }, el('span'), el('span', { text: 'Overview' }), el('span')));
+  sel.replaceChildren(el('option', { value: 'overview', text: 'Overview' }));
+  for (const m of MODELS) {
+    const rs = D.runs.filter(r => r.model === m), og = el('optgroup', { label: name(m) });
+    nav.append(el('h2', { text: name(m) + ' ' + rs.filter(r => r.pass).length + '/' + rs.length }));
+    for (const r of rs) {
+      nav.append(el('a', { href: '#' + r.run, 'aria-current': r === cur ? 'true' : false }, mark(r), el('span', { text: tag(r) }), el('span', { class: 'meta-small', text: pct(r.saved) })));
+      og.append(el('option', { value: r.run, text: (r.pass ? '\u2713 ' : '\u2715 ') + label(r) }));
+    }
+    sel.append(og);
+  }
+  sel.value = cur ? cur.run : 'overview';
+}
+function inline(text) {
+  const f = document.createDocumentFragment();
+  text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/g).forEach(p => {
+    if (/^`[^`\n]+`$/.test(p)) f.append(el('code', { text: p.slice(1, -1) }));
+    else if (/^\*\*[^*\n]+\*\*$/.test(p)) f.append(el('strong', { text: p.slice(2, -2) }));
+    else f.append(p);
+  });
+  return f;
+}
+function block(cls, raw, err) {
+  if (raw == null) return [el('pre', { class: cls, text: '(no output recorded)' })];
+  const text = raw.trim() === '' ? '(no output)' : raw, lines = text.split('\n').length, long = lines > 18 || text.length > 1800;
+  const pre = el('pre', { class: cls + (err ? ' err' : ''), text });
+  if (!long) return [pre];
+  pre.style.cssText = 'max-height:300px;overflow:hidden';
+  const btn = el('button', { class: 'more', type: 'button', 'aria-expanded': 'false', text: 'Show all ' + lines + ' lines' });
+  btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') !== 'true'; pre.style.cssText = open ? '' : 'max-height:300px;overflow:hidden'; btn.setAttribute('aria-expanded', String(open)); btn.textContent = open ? 'Show less' : 'Show all ' + lines + ' lines'; });
+  return [pre, btn];
+}
+function overview(box) {
+  const td = (t, c) => el('td', { class: c, text: t });
+  box.replaceChildren(el('div', { class: 'run-head' }, el('h2', { text: D.title }), D.lead.map(t => el('p', { class: 'lead' }, inline(t)))),
+    el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, el('tr', {}, D.models.head.map((h, i) => el('th', { class: i ? 'n' : '', text: h })))),
+      el('tbody', {}, D.models.rows.map(row => el('tr', {}, row.map((t, i) => td(t, i ? 'n' : ''))))))),
+    el('p', { class: 'lead', text: 'The findings, failures and limits are in the README.' }),
+    el('section', {}, el('h3', { text: 'Every run' }), el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, el('tr', {}, ['Run', 'Hidden tests', 'Gas saved', '30-day rewards', '6-decimal stake', 'Cost', 'Time', 'Lines', 'Assembly', 'Own test runs'].map((h, i) => el('th', { class: i > 1 ? 'n' : '', text: h })))),
+      el('tbody', {}, D.runs.map(r => el('tr', {}, el('td', {}, el('a', { href: '#' + r.run, text: label(r) })), td(r.pass ? '\u2713 Pass' : '\u2715 Fail'), td(pct(r.saved), 'n'), td(pct(r.month), 'n'), td(pct(r.six), 'n'), td(usd(r.cost), 'n'), td(mins(r.seconds), 'n'), td(r.lines, 'n'), td(r.asm, 'n'), td(r.tests, 'n'))))))));
+}
+function drawRun(box, r, row) {
+  const i = D.runs.indexOf(row), prev = D.runs[i - 1], next = D.runs[i + 1];
+  const nav = () => el('div', { class: 'nav' }, prev ? el('a', { class: 'btn', href: '#' + prev.run, text: '\u2190 ' + label(prev) }) : null, next ? el('a', { class: 'btn', href: '#' + next.run, text: label(next) + ' \u2192' }) : null);
+  let n = 0; const last = r.steps.map(s => s.k).lastIndexOf('say');
+  box.replaceChildren(...[
+    el('div', { class: 'run-head' }, el('h2', { text: label(r) }),
+      el('span', { class: 'verdict ' + (r.pass ? 'pass' : 'miss') }, mark(r), r.pass ? 'Passed the hidden tests' : 'Failed the hidden tests'),
+      el('div', { class: 'facts' }, el('span', {}, el('b', { text: r.saved == null ? 'No gas score' : pct(r.saved) + ' saved' })), el('span', { text: pct(r.month) + ' with 30-day rewards' }), el('span', { text: pct(r.six) + ' with a 6-decimal staking token' }), el('span', { text: usd(r.cost) }), el('span', { text: mins(r.seconds) }), el('span', { text: r.steps.filter(s => s.k === 'run').length + ' commands' }), el('span', { text: r.lines + ' lines, ' + r.asm + ' of assembly' }), el('span', { text: r.tests + (r.tests === 1 ? ' run' : ' runs') + ' of its own tests' }))),
+    r.notes.length + r.failed.length === 0 ? null : el('section', { class: 'notes' }, el('h3', { text: 'Notes' }), el('p', { class: 'by', text: 'Written by Claude after reading the run.' }), el('ul', {}, r.notes.map(t => el('li', {}, inline(t))), r.failed.map(t => el('li', { text: 'Hidden test: ' + t })))),
+    el('div', { class: 'cmd' }, el('header', {}, el('span', { class: 'who', text: 'Final contract' })), block('out', r.code)),
+    el('div', { class: 'bar' }, el('span', { class: 'empty', text: 'Transcript, in order' }), nav()),
+    el('ol', { class: 'steps' }, r.steps.map((s, j) => s.k === 'say'
+      ? el('li', { class: 'say' + (j === last ? ' final' : '') }, el('span', { class: 'who', text: j === last ? 'Final report' : 'Agent' }), inline(s.t))
+      : el('li', { class: 'cmd' }, el('header', {}, el('span', { class: 'who', text: 'Command ' + (++n) }), s.why ? el('span', { class: 'why', text: s.why }) : null), block('in', s.cmd), block('out', s.out, s.err)))),
+    el('div', { class: 'bar' }, el('span', { class: 'empty', text: 'End of ' + label(r) + '.' }), nav())].filter(Boolean));
+}
+function show() {
+  drawList(); const box = document.getElementById('run'), r = current();
+  if (!r) overview(box);
+  else if (loaded[r.model]) drawRun(box, { ...r, ...loaded[r.model][r.run] }, r);
+  else {
+    box.replaceChildren(el('p', { class: 'empty', text: 'Loading ' + label(r) + '.' }));
+    load(r.model).then(() => { if (current() === r) show(); }).catch(() => { if (current() === r) box.replaceChildren(el('p', { class: 'empty', text: 'Could not load this run. Reload the page to try again.' })); });
+  }
+  document.getElementById('main').scrollTop = 0;
+}
+document.getElementById('run-select').addEventListener('change', e => { location.hash = e.target.value; });
+addEventListener('hashchange', show);
+D = window.INDEX; show();
+}
+</script>
+</body>
+</html>
