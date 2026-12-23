@@ -139,8 +139,8 @@ With 6 decimal places, a token splits into a million units. With 18, it splits i
   still fit it.
 - **30-day rewards:** another number that can get too big is the time left until rewards end. 8/20 Opus 5.6 rewrites
   store it in a very small space: seven have room for about 12 days, and one for about 24. The gas script used 7 days,
-  so it fit. 30 days doesn't. We found this on 23 Dec by measuring those eight at 7, 12, 13, 24, 25 and 30 days: the
-  savings drop just past those limits.
+  so it fit. 30 days doesn't. We found this on 23 Dec by measuring those eight at 7, 12, 13, 24, 25 and 30 days, with
+  the total rewards growing in step: the savings drop just past those limits.
 
 Other changes can also push a rewrite into its second suitcase. Some save space by expecting round numbers, so uneven
 amounts may cost more. We didn't measure uneven amounts on their own.
