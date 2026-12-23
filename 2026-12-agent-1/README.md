@@ -137,10 +137,13 @@ With 6 decimal places, a token splits into a million units. With 18, it splits i
   million million times bigger. It no longer fits.
 - **Both 6 decimals:** the rewards split into fewer units too, so each share stays about the same size. Most rewrites
   still fit it.
+- **30-day rewards:** another number that can get too big is the time left until rewards end. 8/20 Opus 5.6 rewrites
+  store it in a very small space: seven have room for about 12 days, and one for about 24. The gas script used 7 days,
+  so it fit. 30 days doesn't. We found this on 23 Dec by measuring those eight at 7, 12, 13, 24, 25 and 30 days, with
+  the total rewards growing in step: the savings drop just past those limits.
 
 Other changes can also push a rewrite into its second suitcase. Some save space by expecting round numbers, so uneven
-amounts may cost more. We didn't measure uneven amounts on their own, and we haven't traced why 30-day rewards cost
-some rewrites more.
+amounts may cost more. We didn't measure uneven amounts on their own.
 
 **This isn't cheating.** The prompt says the gas script sets the score, and 11/20 Opus 5.6 reports warned that savings
 would shrink in other cases. Run 7 wrote: "real savings on uneven amounts will be lower than the score."
