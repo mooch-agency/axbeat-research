@@ -89,13 +89,15 @@ def runs_passed():
 
 
 def off_script():
-    b = head('In other cases, Opus 5.6 lost the most', 'Gas saved by runs that passed. The bar is lowest to highest, the dot is the median')
+    b = head('In other cases, Opus 5.6 lost the most', 'Gas saved by each rewrite that passed')
+    b += (f'<line x1="34" x2="84" y1="100" y2="100" stroke="{QUIET}" stroke-width="8" stroke-linecap="round" opacity=".38"/>' + text(98, 106, 'Lowest to highest', 16, QUIET)
+          + f'<circle cx="262" cy="100" r="7.5" fill="{QUIET}"/>' + text(278, 106, 'Median', 16, QUIET) + key(560, 106))
     x = lambda v: 190 + (v + 20) / 65 * 630
-    y = 124
-    panels = [('The gas script', '7-day rewards, both tokens with 18 decimals', 'gas_saved_pct'), ('30-day rewards', 'both tokens with 18 decimals', 'gas_saved_30_day_rewards_pct'),
+    y = 164
+    panels = [('Our main test', '7-day rewards, both tokens with 18 decimals', 'gas_saved_pct'), ('30-day rewards', 'both tokens with 18 decimals', 'gas_saved_30_day_rewards_pct'),
               ('A 6-decimal staking token', 'the reward token has 18', 'gas_saved_6_decimal_stake_pct')]
     for v in range(-20, 50, 10):
-        b += f'<line x1="{x(v)}" x2="{x(v)}" y1="96" y2="660" stroke="{QUIET if v == 0 else GRID}"/>' + text(x(v), 684, f'{v}%'.replace('-', '−'), 15, QUIET, anchor='middle')
+        b += f'<line x1="{x(v)}" x2="{x(v)}" y1="136" y2="700" stroke="{QUIET if v == 0 else GRID}"/>' + text(x(v), 724, f'{v}%'.replace('-', '−'), 15, QUIET, anchor='middle')
     for title, sub, k in panels:
         b += f'<rect x="28" y="{y - 22}" width="800" height="32" fill="#fff"/>' + text(28, y, title, 18, weight=700) + text(44 + len(title) * 10.1, y, sub, 16, QUIET)
         for i, (m, name) in enumerate(MODELS):
@@ -105,7 +107,8 @@ def off_script():
             b += text(44, yy + 6, name, 17) + f'<line x1="{x(min(v)):.1f}" x2="{x(max(v)):.1f}" y1="{yy}" y2="{yy}" stroke="{colour(m)}" stroke-width="8" stroke-linecap="round" opacity=".38"/>'
             b += f'<circle cx="{x(med):.1f}" cy="{yy}" r="7.5" fill="{colour(m)}" stroke="#fff" stroke-width="2"/>' + text(x(max(v)) + 14, yy + 6, f'{med:.1f}%', 17, weight=600)
         y += 190
-    save('off-script', 742, b + text(28, 720, 'Below 0%, a rewrite uses more gas than the original. Four Opus 5.6 rewrites do in the last case.', 15, QUIET))
+    b += text(x(12.5), 754, 'Gas saved', 16, QUIET, 600, 'middle')
+    save('off-script', 810, b + text(28, 788, 'Below 0%, a rewrite uses more gas than the original. Four Opus 5.6 rewrites do in the last case.', 15, QUIET))
 
 
 def cost():
