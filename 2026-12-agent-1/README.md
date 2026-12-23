@@ -126,9 +126,10 @@ all inside the limits the prompt gave. The chart shows two of them, and the tabl
 - **In the last case, the lead goes.** Opus 5.5 beats Opus 5.6 by 8.8 points (likely range 4.1 to 17.7), and four Opus
   5.6 rewrites use more gas than the original. The two Sonnets are too close to call.
 
-**Why it happens.** Storing numbers is one of the most expensive things a contract does. The 5.6 models save gas by
-packing several numbers into one storage space, like fitting a trip into one small suitcase. If a number is too big to
-fit, the contract needs a second suitcase, and pays for it.
+**Why it happens.** Storing numbers is one of the most expensive things a contract does. All four models save gas
+by packing several numbers into one storage space, but 5.6 packs much tighter, like fitting a trip into one small
+suitcase. If a number is too big to fit, the contract needs a second suitcase, and pays for it. 5.5 left more room, so
+it saved less, but its savings barely moved.
 
 One number that gets too big is the running total of rewards per unit staked. A unit is the smallest piece of a token.
 With 6 decimal places, a token splits into a million units. With 18, it splits into a million million million.
@@ -142,11 +143,13 @@ With 6 decimal places, a token splits into a million units. With 18, it splits i
   so it fit. 30 days doesn't. We found this on 23 Dec by measuring those eight at 7, 12, 13, 24, 25 and 30 days, with
   the total rewards growing in step: the savings drop just past those limits.
 
-Other changes can also push a rewrite into its second suitcase. Some save space by expecting round numbers, so uneven
-amounts may cost more. We didn't measure uneven amounts on their own.
+Other changes can also push a rewrite into its second suitcase. Some save space by expecting the total
+rewards to be a whole number of tokens. On 23 Dec we measured the gas script's case again with 1,000,137.52 reward
+tokens. 8/20 Opus 5.6 rewrites saved less, one of them only 10.6%, and the Opus 5.6 median fell to 38.0%. That's still
+a clear win over Opus 5.5, but too close to call against Sonnet 5.6. The Opus 5.5 and Sonnet 5.6 medians didn't move.
 
-**This isn't cheating.** The prompt says the gas script sets the score, and 11/20 Opus 5.6 reports warned that savings
-would shrink in other cases. Run 7 wrote: "real savings on uneven amounts will be lower than the score."
+**This isn't cheating.** The prompt says the gas script sets the score, and 17/20 Opus 5.6 reports warned that savings
+would shrink in some cases. Run 7 wrote: "real savings on uneven amounts will be lower than the score."
 
 The main results come from real transactions on a test blockchain. These extra cases come from a simulator, which
 gives the same results on the gas script's own case.
