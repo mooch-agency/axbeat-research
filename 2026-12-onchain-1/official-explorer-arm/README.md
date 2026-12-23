@@ -1,4 +1,4 @@
-# AXBeat Onchain 1: can an agent ship a token on the top L2s?
+# AXBeat Onchain 1: how agent-friendly are the top L2s?
 
 We gave an AI agent a funded wallet and one plain request: deploy a token on a chain's testnet, then verify its
 source code on the chain's block explorer. We ran it 25 times on each of the top three L2s. Every agent deployed the
