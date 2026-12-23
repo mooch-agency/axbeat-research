@@ -1,4 +1,4 @@
-# AXBeat Onchain 1: how agent-friendly are the top L2s?
+# AXBeat onchain test 1: how agent-friendly are the top L2s?
 
 - **What we tested:** an AI agent, alone with a funded wallet and no API key, asked to deploy a token on the Base,
   Optimism and Arbitrum testnets and verify its source code, 25 times each.
