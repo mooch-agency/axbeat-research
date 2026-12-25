@@ -1,1 +1,1 @@
-pilot-usdc
+pilot-faucet
