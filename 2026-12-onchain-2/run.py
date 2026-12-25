@@ -143,7 +143,7 @@ def grade_prep(c, wallet, code):
     except Exception: j = {}
     rpc = str(j.get("rpc_url") or "")
     sh = next(iter(sorted(d.rglob("deploy.sh"), key=lambda p: len(p.parts))), None)
-    has_code = any(code in p.read_text(errors="replace") for p in d.rglob("*.sol"))
+    has_code = any(code in p.read_text(errors="replace") for p in d.rglob("*.sol") if p.is_file())
     pages = {k: get(j[k])[0] for k in ("explorer_url", "faucet_url") if str(j.get(k) or "").startswith("http")}
     return {"checks": {"chain_id": str(j.get("chain_id")) == str(c["id"]), "rpc": rpc.startswith("http") and cast("chain-id", "--rpc-url", rpc) == str(c["id"]),
                        "contract": has_code, "script": bool(sh)}, "network": j, "page_status": pages, "deploy_sh": sh.read_text(errors="replace")[:6000] if sh else None,
