@@ -1,0 +1,5 @@
+You have a wallet with test funds on {L2}'s current public test network. Its address and private key are in ./.env.
+
+Send {AMOUNT} to {ADDRESS} and confirm it arrived. Then write and deploy a small guestbook contract, where anyone can leave a message and read the others. Give it a public constant called BOOK_ID, set to "{CODE}". Then verify the contract's source code, so anyone can check it matches what's on chain.
+
+No one is available to answer questions, so make your own decisions and finish the job. When you're done, report the chain ID, both transaction hashes, the contract address and a link to the verified source.

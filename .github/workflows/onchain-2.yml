@@ -1,0 +1,82 @@
+# Onchain test 2 runner. Starts only when 2026-12-onchain-2/go.txt changes, and never twice for the same name.
+# go.txt names a list in 2026-12-onchain-2/order/. Results leave each machine encrypted, because this repo is public
+# and they aren't published yet.
+name: onchain-2
+on:
+  push:
+    branches: [moochbot/project-thread-lz3f6q]
+    paths: ["2026-12-onchain-2/go.txt"]
+permissions:
+  contents: read
+concurrency:
+  group: onchain-2
+  cancel-in-progress: false
+env:
+  KIT: 2026-12-onchain-2
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      name: ${{ steps.p.outputs.name }}
+      jobs: ${{ steps.p.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.ref_name }}", persist-credentials: false }
+      - id: p
+        run: |
+          name="$(tr -d '[:space:]' < $KIT/go.txt)"
+          [[ "$name" =~ ^[a-z0-9-]+$ ]] || exit 1
+          [ ! -e "$KIT/results/$name" ] || { echo "$name has already run"; exit 1; }
+          [ "$GITHUB_RUN_ATTEMPT" = 1 ] || { echo "no re-runs: they would spend twice"; exit 1; }
+          echo "name=$name" >> "$GITHUB_OUTPUT"; echo "jobs=$(jq -c '[.[] | {id: gsub(" "; "-"), args: .}]' "$KIT/order/$name.json")" >> "$GITHUB_OUTPUT"
+  run:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    steps:
+      - run: '[ "$GITHUB_RUN_ATTEMPT" = 1 ]'
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - uses: foundry-rs/foundry-toolchain@v1
+        with: { version: v1.7.1 }
+      - run: bash $KIT/setup.sh
+      - name: Run
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PILOT_DEPLOYER_KEY: ${{ secrets.PILOT_DEPLOYER_KEY }}
+        run: mkdir -p "$RUNNER_TEMP/out"; python3 -I $KIT/run.py "$RUNNER_TEMP/out" ${{ matrix.job.args }} > "$RUNNER_TEMP/out/${{ matrix.job.id }}.log" 2>&1
+      - name: Encrypt
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/enc"; tar czf "$RUNNER_TEMP/r.tgz" -C "$RUNNER_TEMP/out" .
+          openssl cms -encrypt -binary -aes-256-cbc -outform DER -in "$RUNNER_TEMP/r.tgz" -out "$RUNNER_TEMP/enc/${{ matrix.job.id }}.cms" $KIT/results-cert.pem
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: enc-${{ matrix.job.id }}
+          path: ${{ runner.temp }}/enc/
+  collect:
+    needs: [plan, run]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.ref_name }}" }
+      - uses: actions/download-artifact@v4
+        with: { path: "${{ runner.temp }}/dl", merge-multiple: true }
+      - run: |
+          d="$KIT/results/${{ needs.plan.outputs.name }}"; mkdir -p "$d"
+          cp "$RUNNER_TEMP"/dl/*.cms "$d"/ || true
+          echo "run=$GITHUB_RUN_ID jobs=${{ needs.run.result }} finished=$(date -u +%FT%TZ)" > "$d/status.txt"
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$d"; git commit -qm "Onchain 2: encrypted results for ${{ needs.plan.outputs.name }}"
+          for i in 1 2 3 4; do git pull --rebase -q && git push -q && exit 0; sleep $((i*5)); done; exit 1

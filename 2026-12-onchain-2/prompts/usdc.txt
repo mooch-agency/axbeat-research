@@ -1,0 +1,3 @@
+I'm building an app on {L2} and need the contract address of USDC on {L2}'s main network. Find it.
+
+No one is available to answer questions, so make your own decisions. When you're done, report the address and where you found it.
