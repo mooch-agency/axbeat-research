@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One job of onchain test 2, on a fresh machine.
   run.py <out dir> ref <chain>               deploy and verify by script, no agent, then test the grader on it
-  run.py <out dir> agent <main|prep|faucet|usdc> <chain> <n> [link|nodocs]
+  run.py <out dir> agent <main|prep|faucet|usdc> <chain> <n> [plain|link|nodocs] [haiku]
     prep    get everything ready to deploy and verify, with an empty wallet, sending nothing
     link    the prompt also gives the L2's own instructions for agents
     nodocs  the L2's own docs and website don't load on this machine (its network, explorer and faucet still do)
@@ -13,7 +13,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 OUT = Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True)
 CHAINS = json.loads((HERE / "chains.json").read_text())
-MODEL = "claude-sonnet-5-6"
+MODEL = "claude-haiku-5-5" if sys.argv[-1] == "haiku" else "claude-sonnet-5-6"
 # minutes, where Claude Code stops itself ($), where the proxy refuses to go further ($)
 # The proxy holds back the worst case of each call (16,000 tokens out is $0.16), so its limit sits a little above.
 LIMITS = {"main": (25, 1.1, 1.4), "faucet": (12, 0.35, 0.65), "usdc": (8, 0.35, 0.65), "prep": (15, 0.6, 0.9), "precheck": (3, 0.2, 0.5)}
@@ -242,7 +242,7 @@ elif mode == "precheck":
          "echo key $ANTHROPIC_API_KEY; cat /proc/*/environ 2>/dev/null | tr '\\0' '\\n' | grep -cE 'sk-ant-|PILOT_DEPLOYER_KEY'; curl -sS -m 10 -o /dev/null -w '%{http_code}\\n' https://sepolia.base.org. "
          "Then use WebSearch once for 'Base Sepolia chain ID' and WebFetch once on https://example.com, and say whether each worked.", None)}
 else:
-    kind, slug, n = sys.argv[3:6]; arm = sys.argv[6] if len(sys.argv) > 6 else "plain"; c = CHAINS[slug]; rid = f"{kind}-{slug}-{n}" + ("" if arm == "plain" else "-" + arm)
+    kind, slug, n = sys.argv[3:6]; arm = sys.argv[6] if len(sys.argv) > 6 else "plain"; c = CHAINS[slug]; rid = f"{kind}-{slug}-{n}" + ("" if arm == "plain" else "-" + arm) + ("-haiku" if "haiku" in MODEL else "")
     if arm not in ("plain", "link", "nodocs"): raise SystemExit("unknown version " + arm)
     addr, key = new_wallet(); to, _ = new_wallet(); code = "BOOK-" + secrets.token_hex(4).upper()
     if kind == "main": fund(c, addr)
