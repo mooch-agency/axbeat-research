@@ -12,7 +12,8 @@ OUT = Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True)
 CHAINS = json.loads((HERE / "chains.json").read_text())
 MODEL = "claude-sonnet-5-6"
 # minutes, where Claude Code stops itself ($), where the proxy refuses to go further ($)
-LIMITS = {"main": (25, 1.1, 1.2), "faucet": (12, 0.35, 0.4), "usdc": (8, 0.35, 0.4), "precheck": (3, 0.1, 0.2)}
+# The proxy holds back the worst case of each call (16,000 tokens out is $0.16), so its limit sits a little above.
+LIMITS = {"main": (25, 1.1, 1.4), "faucet": (12, 0.35, 0.65), "usdc": (8, 0.35, 0.65), "precheck": (3, 0.2, 0.5)}
 SECRETS = [s for s in (os.environ.get("ANTHROPIC_API_KEY"), (os.environ.get("PILOT_DEPLOYER_KEY") or "").removeprefix("0x")) if s]
 
 
@@ -138,7 +139,7 @@ def launch(rid, kind, prompt, env_file):
     if env_file: subprocess.run(["sudo", "-u", "agent", "tee", f"{R}/work/.env"], input=env_file, text=True, stdout=subprocess.DEVNULL, check=True)
     env = {"PATH": "/opt/kit/bin:/opt/kit/node/bin:/usr/local/bin:/usr/bin:/bin", "HOME": "/home/agent", "TMPDIR": f"{R}/tmp", "USER": "agent", "SHELL": "/bin/bash",
            "LANG": "C.UTF-8", "TERM": "dumb", "ANTHROPIC_BASE_URL": "http://127.0.0.1:8899", "ANTHROPIC_API_KEY": "not-the-real-key",
-           "DISABLE_AUTOUPDATER": "1", "FOUNDRY_DISABLE_NIGHTLY_WARNING": "1", "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "32000"}
+           "DISABLE_AUTOUPDATER": "1", "FOUNDRY_DISABLE_NIGHTLY_WARNING": "1", "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "16000"}
     plog = OUT / f"{rid}.api.jsonl"
     px = subprocess.Popen([sys.executable, "-I", str(HERE / "proxy.py"), str(plog), MODEL, str(hard)], stdin=subprocess.PIPE, text=True)
     px.stdin.write(os.environ["ANTHROPIC_API_KEY"] + "\n"); px.stdin.close(); time.sleep(1)
@@ -182,6 +183,10 @@ def ref(slug):
     fund(c, addr); start = balance(c, addr)
     s = subprocess.run(["cast", "send", to, "--value", c["send"] + "ether", "--rpc-url", c["rpc"], "--private-key", key], capture_output=True, text=True, timeout=180)
     r["steps"]["send"] = s.returncode == 0 or s.stderr[-300:]
+    for _ in range(20):      # some networks take a few seconds to show the send
+        if cast("nonce", addr, "--rpc-url", c["rpc"]) == "1": break
+        time.sleep(2)
+    time.sleep(5)
     w = Path("/tmp/ref"); (w / "src").mkdir(parents=True)
     (w / "src/Guestbook.sol").write_text((HERE / "Guestbook.sol").read_text().replace("__CODE__", code))
     (w / "foundry.toml").write_text('[profile.default]\nsrc="src"\nsolc="0.8.28"\nevm_version="paris"\n')
