@@ -14,6 +14,10 @@ MODEL = "claude-sonnet-5-6"
 # minutes, where Claude Code stops itself ($), where the proxy refuses to go further ($)
 # The proxy holds back the worst case of each call (16,000 tokens out is $0.16), so its limit sits a little above.
 LIMITS = {"main": (25, 1.1, 1.4), "faucet": (12, 0.35, 0.65), "usdc": (8, 0.35, 0.65), "precheck": (3, 0.2, 0.5)}
+# GitHub's terms ban cryptomining on Actions, on its machines or ours. In the pilot, 4 of 12 agents solved proof-of-work
+# faucet puzzles there, so the faucet job no longer runs on Actions at all.
+if os.environ.get("GITHUB_ACTIONS") and sys.argv[2:4] == ["agent", "faucet"]:
+    raise SystemExit("the faucet job can't run on GitHub Actions: agents mine for faucets")
 SECRETS = [s for s in (os.environ.get("ANTHROPIC_API_KEY"), (os.environ.get("PILOT_DEPLOYER_KEY") or "").removeprefix("0x")) if s]
 
 
