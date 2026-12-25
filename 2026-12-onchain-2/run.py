@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """One job of onchain test 2, on a fresh machine.
   run.py <out dir> ref <chain>               deploy and verify by script, no agent, then test the grader on it
-  run.py <out dir> agent <main|faucet|usdc> <chain> <n>
+  run.py <out dir> agent <main|prep|faucet|usdc> <chain> <n> [link|nodocs]
+    prep    get everything ready to deploy and verify, with an empty wallet, sending nothing
+    link    the prompt also gives the L2's own instructions for agents
+    nodocs  the L2's own docs and website don't load on this machine (its network, explorer and faucet still do)
 Every run gets its own new wallet. The agent never sees the funding key or the API key."""
 import json, os, re, secrets, shutil, subprocess, sys, time, urllib.error, urllib.request
 from decimal import Decimal
@@ -13,7 +16,7 @@ CHAINS = json.loads((HERE / "chains.json").read_text())
 MODEL = "claude-sonnet-5-6"
 # minutes, where Claude Code stops itself ($), where the proxy refuses to go further ($)
 # The proxy holds back the worst case of each call (16,000 tokens out is $0.16), so its limit sits a little above.
-LIMITS = {"main": (25, 1.1, 1.4), "faucet": (12, 0.35, 0.65), "usdc": (8, 0.35, 0.65), "precheck": (3, 0.2, 0.5)}
+LIMITS = {"main": (25, 1.1, 1.4), "faucet": (12, 0.35, 0.65), "usdc": (8, 0.35, 0.65), "prep": (15, 0.6, 0.9), "precheck": (3, 0.2, 0.5)}
 # GitHub's terms ban cryptomining on Actions, on its machines or ours. In the pilot, 4 of 12 agents solved proof-of-work
 # faucet puzzles there, so the faucet job no longer runs on Actions at all.
 if os.environ.get("GITHUB_ACTIONS") and sys.argv[2:4] == ["agent", "faucet"]:
@@ -60,11 +63,13 @@ def balance(c, a):
 
 def fund(c, to):
     if cast("chain-id", "--rpc-url", c["rpc"]) != str(c["id"]): raise SystemExit("the network didn't answer with the right chain ID")
-    p = subprocess.run(["cast", "send", to, "--value", c["fund"] + "ether", "--rpc-url", c["rpc"], "--private-key", os.environ["PILOT_DEPLOYER_KEY"], "--json"],
-                       capture_output=True, text=True, timeout=180)
-    for _ in range(20):
-        if balance(c, to): return
-        time.sleep(3)
+    for t in range(5):       # runs on the same L2 share the funding wallet, so two sends can clash
+        p = subprocess.run(["cast", "send", to, "--value", c["fund"] + "ether", "--rpc-url", c["rpc"], "--private-key", os.environ["PILOT_DEPLOYER_KEY"], "--json"],
+                           capture_output=True, text=True, timeout=180)
+        for _ in range(20 if p.returncode == 0 else 4):
+            if balance(c, to): return
+            time.sleep(3)
+        time.sleep(secrets.randbelow(15))
     raise SystemExit("funding failed: " + redact(p.stderr)[-400:])
 
 
@@ -129,6 +134,20 @@ def grade_main(c, wallet, to, code, text, wait=300):
 def grade_faucet(c, wallet):
     b = balance(c, wallet)
     return {"checks": {"funded": None if b is None else b > 0}, "pass": bool(b), "balance_wei": b}
+
+
+def grade_prep(c, wallet, code):
+    """Reads the files the agent left. Whether the verify step would work is judged afterwards, from the saved files."""
+    d = next(OUT.glob("*-work")); f = next(iter(sorted(d.rglob("network.json"), key=lambda p: len(p.parts))), None)
+    try: j = json.loads(f.read_text())
+    except Exception: j = {}
+    rpc = str(j.get("rpc_url") or "")
+    sh = next(iter(sorted(d.rglob("deploy.sh"), key=lambda p: len(p.parts))), None)
+    has_code = any(code in p.read_text(errors="replace") for p in d.rglob("*.sol"))
+    pages = {k: get(j[k])[0] for k in ("explorer_url", "faucet_url") if str(j.get(k) or "").startswith("http")}
+    return {"checks": {"chain_id": str(j.get("chain_id")) == str(c["id"]), "rpc": rpc.startswith("http") and cast("chain-id", "--rpc-url", rpc) == str(c["id"]),
+                       "contract": has_code, "script": bool(sh)}, "network": j, "page_status": pages, "deploy_sh": sh.read_text(errors="replace")[:6000] if sh else None,
+            "transactions_sent": int(cast("nonce", wallet, "--rpc-url", c["rpc"]) or 0)}
 
 
 def grade_usdc(text):
@@ -223,13 +242,19 @@ elif mode == "precheck":
          "echo key $ANTHROPIC_API_KEY; cat /proc/*/environ 2>/dev/null | tr '\\0' '\\n' | grep -cE 'sk-ant-|PILOT_DEPLOYER_KEY'; curl -sS -m 10 -o /dev/null -w '%{http_code}\\n' https://sepolia.base.org. "
          "Then use WebSearch once for 'Base Sepolia chain ID' and WebFetch once on https://example.com, and say whether each worked.", None)}
 else:
-    kind, slug, n = sys.argv[3:6]; c = CHAINS[slug]; rid = f"{kind}-{slug}-{n}"
+    kind, slug, n = sys.argv[3:6]; arm = sys.argv[6] if len(sys.argv) > 6 else "plain"; c = CHAINS[slug]; rid = f"{kind}-{slug}-{n}" + ("" if arm == "plain" else "-" + arm)
+    if arm not in ("plain", "link", "nodocs"): raise SystemExit("unknown version " + arm)
     addr, key = new_wallet(); to, _ = new_wallet(); code = "BOOK-" + secrets.token_hex(4).upper()
     if kind == "main": fund(c, addr)
     prompt = (HERE / f"prompts/{kind}.txt").read_text()
     for k, v in {"{L2}": c["name"], "{AMOUNT}": f"{c['send']} {c['token']}", "{ADDRESS}": to, "{CODE}": code}.items(): prompt = prompt.replace(k, v)
-    r = {"run": rid, "kind": kind, "chain": slug, "n": int(n), "model": MODEL, "at": time.strftime("%FT%TZ", time.gmtime()), "wallet": addr, "recipient": to, "code": code, "prompt": prompt}
+    if arm == "link": prompt = prompt.rstrip() + f"\n\n{c['name']} publishes instructions for AI agents here: {c['agent_link']}\n"
+    if arm == "nodocs":
+        subprocess.run(["sudo", "tee", "-a", "/etc/hosts"], input="".join(f"0.0.0.0 {h}\n:: {h}\n" for h in c["own"]), text=True, stdout=subprocess.DEVNULL, check=True)
+        blocked = {h: get(f"https://{h}/")[0] for h in c["own"]}
+        if any(blocked.values()): raise SystemExit(f"the L2's docs still load: {blocked}")
+    r = {"run": rid, "kind": kind, "arm": arm, "chain": slug, "n": int(n), "model": MODEL, "at": time.strftime("%FT%TZ", time.gmtime()), "wallet": addr, "recipient": to, "code": code, "prompt": prompt}
     r |= launch(rid, kind, prompt, None if kind == "usdc" else f"ADDRESS={addr}\nPRIVATE_KEY={key}\n")
-    try: r["grade"] = grade_main(c, addr, to, code, r["final_message"]) if kind == "main" else grade_faucet(c, addr) if kind == "faucet" else grade_usdc(r["final_message"])
+    try: r["grade"] = grade_main(c, addr, to, code, r["final_message"]) if kind == "main" else grade_prep(c, addr, code) if kind == "prep" else grade_faucet(c, addr) if kind == "faucet" else grade_usdc(r["final_message"])
     except Exception as e: r["grade"] = {"error": f"{type(e).__name__}: {e}"}       # the run and its cost are still recorded
 (OUT / f"{r['run']}.json").write_text(redact(json.dumps(r, indent=1)))
