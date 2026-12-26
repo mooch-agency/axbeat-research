@@ -3,7 +3,7 @@
   run.py <out dir> ref                                do each job by script, no agent
   run.py <out dir> agent <job> <sonnet|opus> <n>      job: coin, coin-named, history, code, hold
 Every run gets its own new wallets. The agent never sees the funding key or the API key."""
-import json, os, re, secrets, shutil, subprocess, sys, time, urllib.error, urllib.request
+import hashlib, json, os, re, secrets, shutil, subprocess, sys, time, urllib.error, urllib.request
 from decimal import Decimal
 from pathlib import Path
 
@@ -254,7 +254,32 @@ def ref_hold():
     return r
 
 
-if sys.argv[2] == "ref": r = ref()
+def logs():
+    """Does each L2's own public address answer a search for one wallet's USDC payments? One try per size, 6 seconds apart."""
+    own = {"Base": ("https://mainnet.base.org", USDC_LIVE), "Base test network": ("https://sepolia.base.org", USDC_TEST), "Optimism": ("https://mainnet.optimism.io", "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85"),
+           "Arbitrum": ("https://arb1.arbitrum.io/rpc", "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"), "Unichain": ("https://mainnet.unichain.org", "0x078D782b760474a361dDA0AF3839290b0EF57AD6")}
+    t = ["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef", "0x" + PAYER[2:].lower().rjust(64, "0")]
+    def ask(url, method, params):
+        q = urllib.request.Request(url, json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode(), {"content-type": "application/json", "user-agent": "curl/8.5.0"})
+        try:
+            with urllib.request.urlopen(q, timeout=25) as r: j = json.loads(r.read())
+            return ("ok", j["result"]) if "result" in j else ("error", str(j.get("error"))[:200])
+        except urllib.error.HTTPError as e: return f"HTTP {e.code}", e.read()[:200].decode(errors="replace")
+        except Exception as e: return type(e).__name__, str(e)[:100]
+    out = {"ip": hashlib.sha256(urllib.request.urlopen("https://api.ipify.org", timeout=20).read()).hexdigest()[:8]}
+    for size in (1, 10, 100, 1000, 2000, 10000):
+        for name, (url, usdc) in own.items():
+            s, h = ask(url, "eth_blockNumber", [])
+            if s != "ok": out.setdefault(name, []).append([size, "block number: " + s, h]); continue
+            end = 69454000 if name == "Base" else int(h, 16) - 5; time.sleep(1)
+            s, x = ask(url, "eth_getLogs", [{"address": usdc, "topics": t, "fromBlock": hex(end - size + 1), "toBlock": hex(end)}])
+            out.setdefault(name, []).append([size, s, len(x) if s == "ok" else x])
+        time.sleep(4)
+    return out
+
+
+if sys.argv[2] == "logs": r = {"run": "logs-" + sys.argv[3], "at": time.strftime("%FT%TZ", time.gmtime()), "answers": logs()}
+elif sys.argv[2] == "ref": r = ref()
 elif sys.argv[2] == "refhold": r = ref_hold()
 elif sys.argv[2] == "truth": r = {"run": "truth", "funder": cast("wallet", "address", os.environ["PILOT_DEPLOYER_KEY"]), "payments": payments()}
 else:
