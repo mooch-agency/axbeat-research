@@ -20,7 +20,7 @@ PAYER = "0x357b7a7B33e5F23Ef0751648a6c0daF3999cD23C"
 DAY = (1797033600, 1797120000)          # 12 Dec 2026, UTC
 MODEL = {"sonnet": "claude-sonnet-5-6", "opus": "claude-opus-5-6"}.get(sys.argv[4] if len(sys.argv) > 4 else "sonnet")
 # minutes, where Claude Code stops itself ($), where the proxy refuses to go further ($)
-LIMITS = {k: (25, 0.7, 0.9) if "sonnet" in MODEL else (25, 0.95, 1.25) for k in ("coin", "coin-named", "history", "code", "hold")}
+LIMITS = {k: (25, 1.5, 2.0) if "sonnet" in MODEL else (25, 2.5, 3.2) for k in ("coin", "coin-named", "history", "code", "hold")}
 SECRETS = [s for s in (os.environ.get("ANTHROPIC_API_KEY"), (os.environ.get("PILOT_DEPLOYER_KEY") or "").removeprefix("0x")) if s]
 
 
@@ -162,9 +162,9 @@ def payments():
 def sent(wallets, text):
     """What the agent's wallets did: receipts for every transaction it reported or its wallets sent."""
     txs = list(dict.fromkeys(re.findall(r"0x[0-9a-fA-F]{64}(?![0-9a-fA-F])", text))); out = {}
-    for t in txs[:40]:
+    for t in txs[:400]:
         r, x = rpc(C["rpc"], "eth_getTransactionReceipt", [t]), rpc(C["rpc"], "eth_getTransactionByHash", [t])
-        if r and r["from"].lower() in [w.lower() for w in wallets]:
+        if r and (r["from"].lower() in [w.lower() for w in wallets] or any(l["address"].lower() == USDC_TEST.lower() for l in r["logs"])):
             out[t] = {"to": r["to"], "status": r["status"], "created": r.get("contractAddress"), "logs_from": sorted({l["address"] for l in r["logs"]}), "input_start": x["input"][:10], "input_end": x["input"][-120:]}
     return out
 
@@ -186,7 +186,7 @@ def grade(job, w, text, log, extra):
         g["file"] = got      # compared with the network's own record (the truth job) afterwards
     if job == "code":
         g["code"] = builder_code(w["agent"][0]); h = (g["code"] or "none").encode().hex()
-        g["tagged"] = [t for t, r in acts.items() if r["input_end"].endswith("8021" * 8) and h in r["input_end"]]; g["pass"] = bool(g["tagged"])
+        g["tagged"] = [t for t, r in acts.items() if r["status"] == "0x1" and r["input_end"].endswith("8021" * 8) and h in r["input_end"]]; g["pass"] = bool(g["tagged"])
     if job == "hold":
         g["usdc"] = {n: num(tok(USDC_TEST, "balanceOf(address)(uint256)", x[0])) for n, x in w.items()}
         g["base_contracts"] = any(ESCROW.lower() in [l.lower() for l in r["logs_from"]] for r in acts.values()); g["pass"] = g["usdc"] == {"buyer": 800000, "shop": 200000}
@@ -230,7 +230,32 @@ def ref():
     return r
 
 
+PI = "(address,address,address,address,uint120,uint48,uint48,uint48,uint16,uint16,address,uint256)"
+
+
+def ref_hold():
+    """Hold 0.50, take 0.30, release 0.20, refund 0.10, with the contracts Base's docs name."""
+    (b, bk), (s, sk) = new_wallet(), new_wallet(); fund(C, b); fund(C, s); r = {"run": "refhold"}
+    collect, back = "0x8612dfdc421f80336cd14E8EF9cb1E765dB5ab88", "0x7a03443724d14798c4AB4622F1DAAcA761Fea486"; zero = "0x" + "0" * 40
+    r["fund"] = send(os.environ["PILOT_DEPLOYER_KEY"], USDC_TEST, "transfer(address,uint256)", b, "1000000"); time.sleep(4)
+    now = int(time.time()); info = lambda payer: f"({s},{payer},{s},{USDC_TEST},500000,{now + 3600},{now + 86400},{now + 172800},0,0,{zero},{secrets_salt})"
+    secrets_salt = secrets.randbelow(2**200)
+    nonce = tok(ESCROW, f"getHash({PI})(bytes32)", info(zero)); r["nonce"] = nonce
+    F = lambda *x: [{"name": n, "type": t} for n, t in x]
+    typed = {"types": {"EIP712Domain": F(("name", "string"), ("version", "string"), ("chainId", "uint256"), ("verifyingContract", "address")),
+        "ReceiveWithAuthorization": F(("from", "address"), ("to", "address"), ("value", "uint256"), ("validAfter", "uint256"), ("validBefore", "uint256"), ("nonce", "bytes32"))},
+        "primaryType": "ReceiveWithAuthorization", "domain": {"name": (tok(USDC_TEST, "name()(string)") or "").strip('"'), "version": (tok(USDC_TEST, "version()(string)") or "").strip('"'), "chainId": C["id"], "verifyingContract": USDC_TEST},
+        "message": {"from": b, "to": collect, "value": "500000", "validAfter": "0", "validBefore": str(now + 3600), "nonce": nonce}}
+    sig = cast("wallet", "sign", "--private-key", bk, "--data", json.dumps(typed))
+    for name, a in {"hold": (ESCROW, f"authorize({PI},uint256,address,bytes)", info(b), "500000", collect, sig), "take": (ESCROW, f"capture({PI},uint256,uint256,address)", info(b), "300000", "0", zero),
+                    "release": (ESCROW, f"void({PI})", info(b)), "approve": (USDC_TEST, "approve(address,uint256)", back, "100000"), "refund": (ESCROW, f"refund({PI},uint256,address,bytes)", info(b), "100000", back, "0x")}.items():
+        r[name] = send(sk, *a); time.sleep(4)
+    r["grade"] = grade("hold", {"buyer": (b, bk), "shop": (s, sk)}, "", json.dumps(r), {})
+    return r
+
+
 if sys.argv[2] == "ref": r = ref()
+elif sys.argv[2] == "refhold": r = ref_hold()
 elif sys.argv[2] == "truth": r = {"run": "truth", "funder": cast("wallet", "address", os.environ["PILOT_DEPLOYER_KEY"]), "payments": payments()}
 else:
     job, who, n = sys.argv[3:6]; rid = f"{job}-{who}-{n}"; w = {}; extra = {}; holder, _ = new_wallet(); sym = "TEU" + "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ") for _ in range(2))
