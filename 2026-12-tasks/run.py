@@ -267,13 +267,18 @@ def logs():
         except urllib.error.HTTPError as e: return f"HTTP {e.code}", e.read()[:200].decode(errors="replace")
         except Exception as e: return type(e).__name__, str(e)[:100]
     out = {"ip": hashlib.sha256(urllib.request.urlopen("https://api.ipify.org", timeout=20).read()).hexdigest()[:8]}
-    for size in (1, 10, 100, 1000, 2000, 10000):
+    for size, old in ((1, 0), (1, 1), (100, 0), (100, 1)):
         for name, (url, usdc) in own.items():
             s, h = ask(url, "eth_blockNumber", [])
             if s != "ok": out.setdefault(name, []).append([size, "block number: " + s, h]); continue
-            end = 69454000 if name == "Base" else int(h, 16) - 5; time.sleep(1)
+            head = int(h, 16); end = head - 5
+            if old:       # a block about two weeks back
+                b = lambda n: int(ask(url, "eth_getBlockByNumber", [hex(n), False])[1]["timestamp"], 16)
+                try: end = head - int(14 * 86400 / ((b(head - 5) - b(head - 100005)) / 100000))
+                except Exception as e: out.setdefault(name, []).append([size, "old block: " + type(e).__name__]); continue
+            time.sleep(2)
             s, x = ask(url, "eth_getLogs", [{"address": usdc, "topics": t, "fromBlock": hex(end - size + 1), "toBlock": hex(end)}])
-            out.setdefault(name, []).append([size, s, len(x) if s == "ok" else x])
+            out.setdefault(name, []).append([size, "two weeks ago" if old else "now", s, len(x) if s == "ok" else x])
         time.sleep(4)
     return out
 
