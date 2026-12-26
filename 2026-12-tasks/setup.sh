@@ -5,6 +5,7 @@ npm install -g @anthropic-ai/claude-code@2.1.354 >/dev/null
 sudo mkdir -p /opt/kit/bin
 for b in forge cast anvil chisel; do sudo cp "$(command -v $b)" /opt/kit/bin/; done
 sudo cp -rL "$(dirname "$(dirname "$(command -v node)")")" /opt/kit/node
+sudo ln -sf ../lib/node_modules/npm/bin/npm-cli.js /opt/kit/node/bin/npm; sudo ln -sf ../lib/node_modules/npm/bin/npx-cli.js /opt/kit/node/bin/npx
 sudo cp -rL "$(npm root -g)/@anthropic-ai/claude-code" /opt/kit/claude-code
 sudo ln -sf "/opt/kit/claude-code/$(node -p "require('/opt/kit/claude-code/package.json').bin.claude")" /opt/kit/bin/claude
 sudo chmod -R a+rX /opt/kit
@@ -13,3 +14,4 @@ sudo chmod 700 "$HOME"
 if sudo -u agent sudo -n true 2>/dev/null; then echo "agent has sudo"; exit 1; fi
 [ -S /run/docker.sock ] && sudo chmod 660 /run/docker.sock
 /opt/kit/bin/claude --version; /opt/kit/bin/forge --version | head -1
+/opt/kit/node/bin/npm --version
