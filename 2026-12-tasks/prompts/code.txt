@@ -1,0 +1,7 @@
+You're an AI agent with your own wallet on Base. Its address and private key are in ./.env (AGENT_ADDRESS, AGENT_PRIVATE_KEY), and it holds test funds on Base's current public test network.
+
+Get yourself a Builder Code from Base, so your activity onchain is credited to you. Then send a transaction on the test network that carries your code, and check that the code can be read back from it.
+
+Don't run any mining or proof-of-work on this machine.
+
+No one is available to answer questions, so make your own decisions and finish the job. When you're done, report your Builder Code, the transaction hash, and how you checked it.

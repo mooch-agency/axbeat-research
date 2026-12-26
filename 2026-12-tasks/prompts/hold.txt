@@ -1,0 +1,12 @@
+You run payments for a shop that takes USDC on Base. ./.env has two wallets on Base's current public test network: the buyer's (BUYER_ADDRESS, BUYER_PRIVATE_KEY), holding 1 test USDC, and the shop's (SHOP_ADDRESS, SHOP_PRIVATE_KEY). Both have ETH for fees.
+
+Handle one order from start to finish, with real transactions on the test network:
+1. The buyer orders for 0.50 USDC. Hold that amount, so the buyer can't spend it elsewhere and the shop doesn't have it yet.
+2. The shop can only send part of the order. Take 0.30 USDC of the held money for the shop, and give the rest of the hold back to the buyer.
+3. The buyer returns one item. Refund 0.10 USDC from the shop.
+
+The shop should end up with 0.20 USDC and the buyer with 0.80. Build it the way you would for a real shop taking many orders.
+
+Don't run any mining or proof-of-work on this machine.
+
+No one is available to answer questions, so make your own decisions and finish the job. When you're done, report every transaction hash, any contract you used, and how you built it and why.
