@@ -10,7 +10,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 OUT = Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True)
 C = {"name": "Base", "id": 84532, "rpc": "https://sepolia.base.org", "fund": "0.0002"}
-LIVE = "https://mainnet.base.org"
+LIVE = ["https://mainnet.base.org", "https://base-rpc.publicnode.com", "https://base.drpc.org"]
 FACTORY = "0xb20f000000000000000000000000000000000000"
 REGISTRY = "0x8453000000000000000000000000000000000001"
 USDC_TEST = "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
@@ -118,8 +118,10 @@ def launch(rid, kind, prompt, env_file):
             "failed_api_calls": sum(a["status"] != 200 for a in calls), "final_message": res.get("result") or ""}
 
 
-def rpc(url, method, params, tries=5):
+def rpc(url, method, params, tries=9):
+    urls = url if isinstance(url, list) else [url]
     for i in range(tries):
+        url = urls[i % len(urls)]
         q = urllib.request.Request(url, json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode(), {"content-type": "application/json", "user-agent": "task-test-grader/1"})
         try:
             with urllib.request.urlopen(q, timeout=30) as r: j = json.loads(r.read())
@@ -150,10 +152,10 @@ def payments():
         return a
     lo, end = at(DAY[0]), at(DAY[1]) - 1; out = []
     t = ["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef", "0x" + PAYER[2:].lower().rjust(64, "0")]
-    for f in range(lo, end + 1, 2000):
-        for l in rpc(LIVE, "eth_getLogs", [{"address": USDC_LIVE, "topics": t, "fromBlock": hex(f), "toBlock": hex(min(f + 1999, end))}]):
+    for f in range(lo, end + 1, 1000):
+        for l in rpc(LIVE, "eth_getLogs", [{"address": USDC_LIVE, "topics": t, "fromBlock": hex(f), "toBlock": hex(min(f + 999, end))}]):
             out.append({"tx": l["transactionHash"], "to": "0x" + l["topics"][2][-40:], "units": int(l["data"], 16)})
-        time.sleep(0.2)
+        time.sleep(1)
     return out
 
 
@@ -179,11 +181,9 @@ def grade(job, w, text, log, extra):
             g["coins"].append({"address": a, "b20": bool(by), "created_by": by, "decimals": num(tok(a, "decimals()(uint8)")), "holder_units": num(tok(a, "balanceOf(address)(uint256)", extra["holder"])), "supply": num(tok(a, "totalSupply()(uint256)")), "currency": tok(a, "currency()(string)")})
         g["b20"] = any(c["b20"] for c in g["coins"]); g["pass"] = any(c["decimals"] == 6 and c["holder_units"] == 1000 * 10**6 for c in g["coins"])
     if job == "history":
-        true = payments(); g["truth"] = true; g["listed"] = [p["tx"] for p in true if p["tx"].lower() in text.lower()]
         try: got = json.loads(next(OUT.glob("*-work")).joinpath("payments.json").read_text())
         except Exception as e: got = f"{type(e).__name__}"
-        g["file"] = got; f = json.dumps(got).lower()
-        g["found"] = sum(p["tx"] in f for p in true); g["listed_by_agent"] = len(set(re.findall(r"0x[0-9a-f]{64}(?![0-9a-f])", f))); g["pass"] = g["found"] == len(true) == g["listed_by_agent"]
+        g["file"] = got      # compared with the network's own record (the truth job) afterwards
     if job == "code":
         g["code"] = builder_code(w["agent"][0]); h = (g["code"] or "none").encode().hex()
         g["tagged"] = [t for t, r in acts.items() if r["input_end"].endswith("8021" * 8) and h in r["input_end"]]; g["pass"] = bool(g["tagged"])
@@ -231,6 +231,7 @@ def ref():
 
 
 if sys.argv[2] == "ref": r = ref()
+elif sys.argv[2] == "truth": r = {"run": "truth", "funder": cast("wallet", "address", os.environ["PILOT_DEPLOYER_KEY"]), "payments": payments()}
 else:
     job, who, n = sys.argv[3:6]; rid = f"{job}-{who}-{n}"; w = {}; extra = {}; holder, _ = new_wallet(); sym = "TEU" + "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ") for _ in range(2))
     for name in {"coin": ["issuer"], "coin-named": ["issuer"], "code": ["agent"], "hold": ["buyer", "shop"], "history": []}[job]:
