@@ -14,16 +14,17 @@ for (const n of ['Giggle', 'Alice', 'Amy', 'clinic']) {
   const m = await w.createSchnorrAccount(Fr.random(), Fr.random(), GrumpkinScalar.random()); who[n] = { w, m, a: m.address };
   notice.set((await computeSiloedPrivateLogFirstField(STANDARD_HANDSHAKE_REGISTRY_ADDRESS, await computeLogTag(m.address.toField(), DomainSeparator.NON_INTERACTIVE_HANDSHAKE_LOG_TAG))).toString(), n);
 }
+const busy = async f => { for (let i = 1; ; i++) try { return await f(); } catch (e) { if (i > 5 || !/Temporary internal error/.test(e.message)) throw e; console.log('   (network busy, trying again)'); await new Promise(r => setTimeout(r, 6000)); } };
 const look = async (step, r) => {
   const h = (r.receipt ?? r).txHash, e = await again(async () => { const x = await node.getTxEffect?.(h) ?? (await node.getTxReceipt(h, { includeTxEffect: true })).txEffect; if (!x) throw new Error('no effect'); return x.data ?? x; });
   const seen = e.privateLogs.map(l => notice.get(l.fields[0].toString())).filter(Boolean);
   console.log(`${step}\n   tx ${h}\n   notices filed under: ${seen.length ? seen.join(', ') : 'nobody'}`); return r;
 };
-for (const n of ['Giggle', 'Alice', 'Amy']) await look(`${n} deploys an account`, await (await who[n].m.getDeployMethod()).send({ from: NO_FROM, fee }));
-const d = await Contract.deploy(who.Giggle.w, art, []).send({ from: who.Giggle.a, fee }), t = d.contract ?? d; await look('Giggle deploys BOB', d); console.log('token', t.address.toString());
+for (const n of ['Giggle', 'Alice', 'Amy']) await look(`${n} deploys an account`, await busy(async () => (await who[n].m.getDeployMethod()).send({ from: NO_FROM, fee })));
+const d = await busy(() => Contract.deploy(who.Giggle.w, art, []).send({ from: who.Giggle.a, fee })), t = d.contract ?? d; await look('Giggle deploys BOB', d); console.log('token', t.address.toString());
 const inst = await again(async () => { const x = await node.getContract(t.address); if (!x) throw new Error('not yet'); return x; });
 for (const n of ['Alice', 'Amy', 'clinic']) await who[n].w.registerContract(inst, art);
-const as = n => Contract.at(t.address, art, who[n].w).methods, go = async (step, n, call) => { try { return await look(step, await call.send({ from: who[n].a, fee })); } catch (e) { console.log(`${step}\n   FAILED ${e.message.slice(0, 600)}`); } };
+const as = n => Contract.at(t.address, art, who[n].w).methods, go = async (step, n, call) => { try { return await look(step, await busy(() => call.send({ from: who[n].a, fee }))); } catch (e) { console.log(`${step}\n   FAILED ${e.message.slice(0, 600)}`); } };
 const A = who.Alice.a, B = who.Amy.a, C = who.clinic.a;
 console.log('\n# The tutorial, in its order');
 await go('Giggle mints Alice 100 in public', 'Giggle', as('Giggle').mint_public(A, 100n));
