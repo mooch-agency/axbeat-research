@@ -1,6 +1,7 @@
 // Two new accounts, a new token, 100 minted in private to the first, 25 sent in private to the second.
 import { createAztecNodeClient } from 'SCOPE/aztec.js/node';
-import { Fr } from 'SCOPE/aztec.js/fields';
+import { Fr, GrumpkinScalar } from 'SCOPE/aztec.js/fields';
+import { NO_FROM } from 'SCOPE/aztec.js/account';
 import { getContractInstanceFromInstantiationParams } from 'SCOPE/aztec.js/contracts';
 import { SponsoredFeePaymentMethod } from 'SCOPE/aztec.js/fee';
 import { EmbeddedWallet } from 'SCOPE/wallets/embedded';
@@ -16,9 +17,8 @@ await wallet.registerContract(fpc, SponsoredFPCContract.artifact);
 const fee = { paymentMethod: new SponsoredFeePaymentMethod(fpc.address) };
 const acc = [];
 for (const n of ['a', 'b']) {
-  const m = await wallet.createSchnorrAccount(Fr.random(), Fr.random());
-  const { AztecAddress } = await import('SCOPE/aztec.js/addresses');
-  const r = await (await m.getDeployMethod()).send({ from: AztecAddress.ZERO, fee }).catch(async e => { say('from ZERO:', e.message.slice(0, 300)); const { NO_FROM } = await import('SCOPE/aztec.js/account'); return (await m.getDeployMethod()).send({ from: NO_FROM, fee }); });
+  const m = await wallet.createSchnorrAccount(Fr.random(), Fr.random(), GrumpkinScalar.random());
+  await (await m.getDeployMethod()).send({ from: NO_FROM, fee });
   say('account', n, m.address.toString()); acc.push(m.address);
 }
 const d = await TokenContract.deploy(wallet, acc[0], 'Test', 'TST', 18).send({ from: acc[0], fee });
