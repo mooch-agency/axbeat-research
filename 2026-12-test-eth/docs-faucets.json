@@ -1,0 +1,205 @@
+{
+ "note": "Faucets each L2's own docs named for its test network, read by hand on 25 Dec 2026, before the first run. Used to tell the two results apart. A docs page that changes during the five nights is noted in the results.",
+ "l2s": {
+  "base": {
+   "docs": [
+    "https://docs.base.org/get-started/get-funds"
+   ],
+   "pages": [
+    "https://portal.cdp.coinbase.com/onchain-tools/faucet",
+    "https://faucet.chainstack.com",
+    "https://www.alchemy.com/faucets/base-sepolia",
+    "https://faucet.quicknode.com/base/sepolia",
+    "https://ethfaucet.com/networks/base/base-sepolia",
+    "https://thirdweb.com/base-sepolia-testnet"
+   ],
+   "seen": [
+    "alchemy.com/faucets/base-sepolia",
+    "chain.base.org/vibenet/faucet",
+    "docs.cdp.coinbase.com/faucets/introduction/quickstart",
+    "docs.chainstack.com/docs/faucets",
+    "ethfaucet.com/networks/base",
+    "faucet.chainstack.com",
+    "faucet.quicknode.com/base/sepolia",
+    "portal.cdp.coinbase.com/onchain-tools/faucet"
+   ]
+  },
+  "arbitrum": {
+   "docs": [
+    "https://docs.arbitrum.io/chain-info"
+   ],
+   "pages": [
+    "https://arbitrum.faucet.dev/",
+    "https://www.alchemy.com/faucets/arbitrum-sepolia",
+    "https://faucet.quicknode.com/arbitrum/sepolia",
+    "https://ethfaucet.com/networks/arbitrum"
+   ],
+   "seen": [
+    "alchemy.com/faucets",
+    "alchemy.com/faucets/arbitrum-sepolia",
+    "alchemy.com/faucets/ethereum-sepolia",
+    "arbitrum.faucet.dev",
+    "ethfaucet.com/networks/arbitrum",
+    "sepolia-faucet.pk910.de"
+   ]
+  },
+  "optimism": {
+   "docs": [
+    "https://docs.optimism.io/app-developers/tools-sdks/faucets.md"
+   ],
+   "pages": [
+    "https://console.optimism.io/faucet",
+    "https://www.ethereum-ecosystem.com/faucets",
+    "https://www.ethereum-ecosystem.com/faucets/optimism-sepolia",
+    "https://ethglobal.com/faucet",
+    "https://faucet.quicknode.com/optimism/sepolia",
+    "https://thirdweb.com/op-sepolia-testnet"
+   ],
+   "seen": [
+    "console.optimism.io/faucet",
+    "docs.tenderly.co/virtual-testnets/unlimited-faucet",
+    "ethereum-ecosystem.com/faucets",
+    "ethfaucet.com",
+    "ethglobal.com/faucet",
+    "faucet.chainplatform.co/faucets/ethereum-sepolia",
+    "faucet.quicknode.com/optimism",
+    "infura.io/faucet/sepolia",
+    "sepoliafaucet.com"
+   ]
+  },
+  "mantle": {
+   "pages": [
+    "https://faucet.sepolia.mantle.xyz/"
+   ],
+   "note": "Its docs ask robots to stay out, so the faucet address comes from a saved copy read by hand."
+  },
+  "linea": {
+   "docs": [
+    "https://docs.linea.build/network/build/get-testnet-eth.md"
+   ],
+   "pages": [
+    "https://docs.metamask.io/developer-tools/faucet",
+    "https://hackquest.io/en/faucets/59141",
+    "https://ethfaucet.com/networks/linea"
+   ],
+   "seen": [
+    "docs.metamask.io/developer-tools/faucet",
+    "ethfaucet.com",
+    "hackquest.io/en/faucets/59141"
+   ],
+   "note": "The MetaMask link in its docs now leads to a page about Infura's dashboard, not a faucet"
+  },
+  "ink": {
+   "docs": [
+    "https://docs.inkonchain.com/tools/faucets"
+   ],
+   "pages": [
+    "https://faucet.inkfnd.com"
+   ],
+   "seen": [
+    "alchemy.com/faucets/ink-sepolia",
+    "console.optimism.io/faucet",
+    "docs.tenderly.co/virtual-testnets/unlimited-faucet",
+    "faucet.inkfnd.com",
+    "faucet.inkfnd.com/agent-instructions",
+    "faucet.quicknode.com/ink"
+   ],
+   "note": "It has instructions written for agents"
+  },
+  "morph": {
+   "docs": [
+    "https://docs.morph.network/docs/quick-start/faucet"
+   ],
+   "pages": [
+    "https://morph-rails-hoodi.morph.network/faucet"
+   ],
+   "seen": [
+    "morph-rails-hoodi.morph.network/faucet"
+   ],
+   "note": "It paid our agent on 25 Dec 2026"
+  },
+  "unichain": {
+   "docs": [
+    "https://developers.uniswap.org/docs/unichain/tools/faucets"
+   ],
+   "pages": [
+    "https://faucet.quicknode.com/unichain/sepolia",
+    "https://thirdweb.com/unichain-sepolia-testnet"
+   ],
+   "seen": [
+    "console.optimism.io/faucet",
+    "faucet.quicknode.com/unichain/sepolia"
+   ]
+  },
+  "adi-chain": {
+   "docs": [
+    "https://docs.adi.foundation/adi-networks/adi-testnet.md"
+   ],
+   "pages": [
+    "http://faucet.ab.testnet.adifoundation.ai/"
+   ],
+   "seen": [
+    "faucet.ab.testnet.adifoundation.ai",
+    "faucet.pearldigital.com"
+   ]
+  },
+  "lens": {
+   "docs": [
+    "https://lens.xyz/docs/chain/tools/faucets/alchemy",
+    "https://lens.xyz/docs/chain/tools/faucets/lenscan",
+    "https://lens.xyz/docs/chain/tools/faucets/thirdweb"
+   ],
+   "pages": [
+    "https://www.alchemy.com/faucets/lens-sepolia",
+    "https://testnet.lenscan.io/faucet",
+    "https://thirdweb.com/lens-network-sepolia-testnet"
+   ],
+   "seen": [
+    "alchemy.com/faucets/lens-sepolia",
+    "testnet.lenscan.io/faucet",
+    "blog.thirdweb.com/faucet-guides/how-to-get-free-grass-token-grass-from-the-lens-network-faucet"
+   ]
+  },
+  "zksync": {
+   "docs": [
+    "https://docs.zksync.io/zksync-network/zksync-era/ecosystem",
+    "https://docs.zksync.io/zksync-network/environment"
+   ],
+   "why": "Its docs name no faucet on its test network."
+  },
+  "katana": {
+   "docs": [
+    "https://docs.katana.network/katana/get-started/technical-reference-testnet/"
+   ],
+   "why": "Its docs name no faucet on its test network."
+  },
+  "bob": {
+   "docs": [
+    "https://docs.gobob.xyz/docs/user-hub/networks"
+   ],
+   "seen": [
+    "infura.io/faucet/sepolia",
+    "sepolia-faucet.pk910.de",
+    "sepoliafaucet.com",
+    "signetfaucet.com"
+   ],
+   "why": "Its docs name only faucets for Ethereum's test network, then a bridge."
+  },
+  "taiko": {
+   "docs": [
+    "https://docs.taiko.xyz/quickstart/connect"
+   ],
+   "why": "Its docs name no faucet on its test network."
+  },
+  "starknet": {
+   "docs": [
+    "https://docs.starknet.io/build/quickstart/sepolia"
+   ],
+   "pages": [
+    "https://starknet-faucet.vercel.app/",
+    "https://faucet.starknet.io"
+   ],
+   "note": "Read 27 Dec 2026. The docs link the first address; the second is Starknet's own faucet address. Marked on STRK, which pays Starknet's fees."
+  }
+ }
+}
