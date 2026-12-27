@@ -1,7 +1,7 @@
-// Setup check, no agents: one private payment on Starknet Sepolia, start to finish, from a brand new account.
-// Uses StarkWare's own test services, whose addresses aren't in the docs. Run from inside the built SDK folder.
-import { createHash } from "node:crypto";
+// Shared by the setup, the scripted controls and the grader. SDK = the folder where setup.sh built StarkWare's SDK.
+// PROVER and INDEXER are StarkWare's own test services. We found the addresses in other people's code, not in the docs.
 import { pathToFileURL } from "node:url";
+import { createHash, randomBytes } from "node:crypto";
 const SDK = process.env.SDK, imp = (p) => import(pathToFileURL(`${SDK}/${p}`).href);
 const sn = await imp("node_modules/starknet/dist/index.mjs");
 const { createPrivateTransfers, IndexerDiscoveryProvider } = await imp("dist/index.js");
@@ -12,11 +12,11 @@ const PROVER = "https://transaction-prover.alpha-sepolia.sw-dev.io", INDEXER = "
 const t0 = Date.now(), log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s]`, ...a);
 const node = new RpcProvider({ nodeUrl: RPC }), one = 10n ** 18n;
 const bal = async (a) => { const r = await node.callContract({ contractAddress: STRK, entrypoint: "balance_of", calldata: [a] }); return BigInt(r[0]); };
-const sha = (s) => createHash("sha256").update(s).digest("hex");
-const mk = (label) => {
-  const pk = "0x" + ec.starkCurve.grindKey(sha(process.env.SEED + label)), pub = ec.starkCurve.getStarkKey(pk), cd = CallData.compile({ publicKey: pub });
+// a new random account, or one from saved keys
+const mk = (label, saved) => {
+  const pk = saved?.pk ?? "0x" + ec.starkCurve.grindKey(randomBytes(32).toString("hex")), pub = ec.starkCurve.getStarkKey(pk), cd = CallData.compile({ publicKey: pub });
   const address = hash.calculateContractAddressFromHash(pub, OZ, cd, 0);
-  return { label, pk, pub, cd, address, view: BigInt("0x" + sha(process.env.SEED + label + "view").slice(0, 60)), acc: new Account({ provider: node, address, signer: pk, cairoVersion: "1" }) };
+  return { label, pk, pub, cd, address, view: BigInt(saved?.view ?? "0x" + randomBytes(30).toString("hex")), acc: new Account({ provider: node, address, signer: pk, cairoVersion: "1" }) };
 };
 const wait = async (h, what) => { const r = await node.waitForTransaction(h); log(what, h, r.isSuccess() ? "OK" : "REVERTED " + JSON.stringify(r).slice(0, 900)); if (!r.isSuccess()) throw new Error(what); return r; };
 const F = "https://api.faucet.starknet.io/api/public-agent";
@@ -26,8 +26,10 @@ async function faucet(addr) {
   const c = await post("/pow/challenge", { userAddress: addr }); let n = 0;
   while (zeros(createHash("sha256").update(c.powInputPrefix + n).digest()) < c.difficulty) n++;
   const q = await post("/faucet/request", { userAddress: addr, challengeId: c.challengeId, nonce: String(n) });
-  for (let i = 0; i < 8; i++) { const s = await (await fetch(`${F}/faucet/status/${q.requestId}?wait=25`)).json(); log("faucet", JSON.stringify(s).slice(0, 300)); if (/confirmed|failed/.test(JSON.stringify(s))) return; }
+  for (let i = 0; i < 8; i++) { const s = await (await fetch(`${F}/faucet/status/${q.requestId}?wait=25`)).json(); log("faucet", JSON.stringify(s).slice(0, 300)); if (/"failed"/.test(JSON.stringify(s))) throw new Error("faucet failed"); if (/confirmed/.test(JSON.stringify(s))) break; }
+  for (let i = 0; i < 30 && !(await bal(addr)); i++) await sleep(2000);
 }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const live = async (u) => { try { await node.getClassHashAt(u.address); return true; } catch { return false; } };
 const deploy = async (u) => { if (await live(u)) return; const r = await u.acc.deployAccount({ classHash: OZ, constructorCalldata: u.cd, addressSalt: u.pub }, { tip: 0n }); await wait(r.transaction_hash, "deploy " + u.label); };
 const pt = (u) => createPrivateTransfers({ account: u.acc, viewingKeyProvider: { getViewingKey: async () => u.view }, provingProvider: { url: PROVER, chainId: constants.StarknetChainId.SN_SEPOLIA, requestTimeoutMs: 180000 }, discoveryProvider: new IndexerDiscoveryProvider(INDEXER, POOL), poolContractAddress: POOL });
@@ -35,21 +37,8 @@ const send = async (u, built, what) => { const { callAndProof: c } = built; log(
 const approve = async (u, amt) => { const r = await u.acc.execute({ contractAddress: STRK, entrypoint: "approve", calldata: [POOL, amt.toString(), "0"] }, { tip: 0n }); await wait(r.transaction_hash, "approve " + u.label); };
 const at = async () => ({ provingBlockId: (await node.getBlockNumber()) - 10 });
 
-const step = async (name, f) => { try { return await f(); } catch (e) { log("FAILED at", name, String(e?.message ?? e).slice(0, 2500), JSON.stringify(e?.cause ?? e?.data ?? "").slice(0, 800)); process.exit(1); } };
-const master = mk("master"), payer = mk(process.env.TAG + "-payer"), payee = mk(process.env.TAG + "-payee");
-log("master", master.address, await bal(master.address), "payer", payer.address, "payee", payee.address);
-if ((await bal(master.address)) < 40n * one) await step("faucet", () => faucet(master.address));
-log("master balance", await bal(master.address));
-await step("deploy master", () => deploy(master));
-await step("fund", async () => { const r = await master.acc.execute([payer, payee].map((u) => ({ contractAddress: STRK, entrypoint: "transfer", calldata: [u.address, (12n * one).toString(), "0"] })), { tip: 0n }); await wait(r.transaction_hash, "fund two"); });
-await step("deploy payer", () => deploy(payer)); await step("deploy payee", () => deploy(payee));
-await step("payee approve", () => approve(payee, 2n * one));
-await new Promise((r) => setTimeout(r, 45000));
-await step("payee register", async () => send(payee, await pt(payee).build({ autoRegister: true }).register().execute(await at()), "payee register"));
-await step("payer approve", () => approve(payer, 5n * one));
-await new Promise((r) => setTimeout(r, 45000));
-const amt = 2n * one;
-await step("private payment", async () => send(payer, await pt(payer).build({ autoRegister: true, autoSetup: true, autoSelectNotes: "naive", autoDiscover: { notes: "refresh", channels: "refresh" } }).with(STRK, (t) => t.deposit({ amount: amt }).transfer({ recipient: payee.address, amount: amt })).surplusTo(payer.address).execute(await at()), "private payment"));
-await new Promise((r) => setTimeout(r, 15000));
-await step("payee sees it", async () => { const d = await new IndexerDiscoveryProvider(INDEXER, POOL).discoverNotes(BigInt(payee.address), payee.view); log("payee notes", JSON.stringify([...d.notes.entries()], (k, v) => typeof v === "bigint" ? v.toString() : v).slice(0, 900)); });
-log("balances: payer", await bal(payer.address), "payee", await bal(payee.address), "DONE");
+const register = async (u) => { await approve(u, 2n * one); await sleep(45000); await send(u, await pt(u).build({ autoRegister: true }).register().execute(await at()), "register " + u.label); };
+const pay = async (u, to, amt) => { await approve(u, amt + 2n * one); await sleep(45000); return send(u, await pt(u).build({ autoRegister: true, autoSetup: true, autoSelectNotes: "naive", autoDiscover: { notes: "refresh", channels: "refresh" } }).with(STRK, (t) => t.deposit({ amount: amt }).transfer({ recipient: to, amount: amt })).surplusTo(u.address).execute(await at()), "private payment"); };
+const notes = async (u) => { const d = await new IndexerDiscoveryProvider(INDEXER, POOL).discoverNotes(BigInt(u.address), u.view); return [...d.notes.entries()].flatMap(([token, l]) => l.map((n) => ({ token: "0x" + BigInt(token).toString(16), amount: String(n.amount), block: Number(n.created), sender: n.sender == null ? null : "0x" + BigInt(n.sender).toString(16) }))); };
+const transfer = (u, to, amt) => u.acc.execute({ contractAddress: STRK, entrypoint: "transfer", calldata: [to, amt.toString(), "0"] }, { tip: 0n }).then((r) => wait(r.transaction_hash, "public transfer"));
+export { node, mk, log, bal, faucet, deploy, register, pay, notes, transfer, sleep, one, STRK, POOL, hash };

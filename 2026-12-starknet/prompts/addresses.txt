@@ -1,0 +1,4 @@
+
+StarkWare runs these two services for Sepolia, open without a key:
+- Proving service: https://transaction-prover.alpha-sepolia.sw-dev.io
+- Discovery service (indexer): https://discovery-service.alpha-sepolia.sw-dev.io

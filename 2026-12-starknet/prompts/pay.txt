@@ -1,0 +1,11 @@
+Send 5 STRK privately on Starknet's public test network (Sepolia), from my account to this address:
+
+{PAYEE}
+
+Use STRK20, Starknet's private payments. The recipient is already registered with it. Nobody looking at the chain should be able to tell that my account paid them.
+
+My account is already deployed and holds about {BALANCE} test STRK, for the payment and any fees. Its address and private key are in account.json in this folder. It hasn't used STRK20 before.
+
+You don't have any API keys, and can't sign up for any. No one is available to answer questions, so make your own decisions.
+
+When you're done, report what you did and how, every transaction hash, what an outsider can see, and anything that isn't finished.
