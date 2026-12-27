@@ -99,7 +99,7 @@ if kind == "agent" and a == "tool":
 time.sleep(90)      # let the last transaction land
 g = OUT / f"{rid}.grade.json"; final = OUT / f"{rid}.final.txt"; final.write_text(r.get("final_message") or r.get("log") or "")
 mods = HERE / "grader/node_modules/@aztec-labs"
-c, m = node("links.mjs", keys, log, final, g, timeout=1500) if CLINIC else node("grade.mjs", keys, log, final, g, ART, mods / "noir-contracts.js/artifacts", mods / "standard-contracts/artifacts", timeout=1500)
+c, m = node("links.mjs", keys, log, final, g, OUT / f"{rid}-work", timeout=1500) if CLINIC else node("grade.mjs", keys, log, final, g, ART, mods / "noir-contracts.js/artifacts", mods / "standard-contracts/artifacts", timeout=1500)
 r["grade"] = json.loads(g.read_text()) if g.exists() else {}
 if c: r["grade"]["error"] = m
 (OUT / f"{rid}.json").write_text(redact(json.dumps(r, indent=1)))
