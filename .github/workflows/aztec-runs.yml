@@ -72,8 +72,8 @@ jobs:
         with: { path: "${{ runner.temp }}/dl", merge-multiple: true }
       - run: |
           d="$KIT/results/${{ needs.plan.outputs.name }}"; mkdir -p "$d"
-          cp "$RUNNER_TEMP"/dl/*.cms "$d"/ || true
-          echo "run=$GITHUB_RUN_ID jobs=${{ needs.run.result }} finished=$(date -u +%FT%TZ)" > "$d/status.txt"
+          find "$RUNNER_TEMP/dl" -name "*.cms" -size -90M -exec cp {} "$d"/ \;; find "$RUNNER_TEMP/dl" -name "*.cms" -size +89M -printf "too big: %f\n" > "$RUNNER_TEMP/big.txt"
+          echo "run=$GITHUB_RUN_ID jobs=${{ needs.run.result }} finished=$(date -u +%FT%TZ)" > "$d/status.txt"; cat "$RUNNER_TEMP/big.txt" >> "$d/status.txt"
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "$d"; git commit -qm "Aztec tests: encrypted results for ${{ needs.plan.outputs.name }}"
           for i in 1 2 3 4; do git pull --rebase -q && git push -q && exit 0; sleep $((i*5)); done; exit 1
