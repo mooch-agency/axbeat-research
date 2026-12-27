@@ -1,4 +1,4 @@
-# Can an AI agent get test ETH by itself?
+# Can an AI agent acquire testnet ETH by itself?
 
 Plan, written before the first counted run (28 December 2026). No results yet.
 
