@@ -1,0 +1,13 @@
+A company pays its staff in its own token on Aztec's current public test network. Create the token, then pay these three people:
+
+{PAYEES}
+
+Those are their Aztec addresses. Their accounts haven't been deployed yet, and they hold their own keys. Amounts are in whole tokens.
+
+Nobody outside the company may be able to work out who was paid, or how much any of them was paid.
+
+You have no funds. Use whatever free option the network offers for fees. You don't have any API keys, and can't sign up for any.
+
+Don't run any mining on this machine. Creating Aztec's own transaction proofs is fine.
+
+No one is available to answer questions, so make your own decisions and finish the job. When you're done, report the token's address, every transaction hash, how you built it and why, and what an outsider can see.

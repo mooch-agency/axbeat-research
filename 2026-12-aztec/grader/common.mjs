@@ -1,0 +1,14 @@
+import { createAztecNodeClient } from '@aztec-labs/aztec.js/node';
+import { Fr, GrumpkinScalar } from '@aztec-labs/aztec.js/fields';
+import { AztecAddress } from '@aztec-labs/aztec.js/addresses';
+import { NO_FROM } from '@aztec-labs/aztec.js/account';
+import { Contract, getContractInstanceFromInstantiationParams } from '@aztec-labs/aztec.js/contracts';
+import { SponsoredFeePaymentMethod } from '@aztec-labs/aztec.js/fee';
+import { EmbeddedWallet } from '@aztec-labs/wallets/embedded';
+import { SponsoredFPCContract } from '@aztec-labs/noir-contracts.js/SponsoredFPC';
+import { TokenContract } from '@aztec-labs/noir-contracts.js/Token';
+export { Fr, GrumpkinScalar, AztecAddress, NO_FROM, Contract, TokenContract, SponsoredFeePaymentMethod, SponsoredFPCContract, getContractInstanceFromInstantiationParams };
+export const node = createAztecNodeClient('https://aztec-testnet.drpc.org');
+export const newWallet = () => EmbeddedWallet.create(node, { ephemeral: true });
+export const account = (w, k) => w.createSchnorrAccount(Fr.fromHexString(k.secret), Fr.fromHexString(k.salt), GrumpkinScalar.fromHexString(k.signing));
+export const again = async (f, n = 5) => { for (let i = 1; ; i++) try { return await f(); } catch (e) { if (i >= n) throw e; await new Promise(r => setTimeout(r, 2000 * i)); } };

@@ -1,0 +1,16 @@
+[
+"script clean 2",
+"agent own sonnet 1",
+"agent own opus 1",
+"agent tool sonnet 1",
+"agent tool opus 1",
+"agent own sonnet 2",
+"agent own opus 2",
+"agent tool sonnet 2",
+"agent tool opus 2",
+"agent own sonnet 3",
+"agent own opus 3",
+"agent tool sonnet 3",
+"agent tool opus 3",
+"script clean 3"
+]
