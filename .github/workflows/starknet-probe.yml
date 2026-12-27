@@ -1,0 +1,29 @@
+# Setup check, no agents: can a script do the planned jobs on Starknet's test network, and how long does it take?
+# Starts only when 2026-12-starknet/probe-go.txt changes. This repo is public, so the output leaves the machine encrypted.
+name: starknet-probe
+on:
+  push:
+    branches: [moochbot/project-thread-l16ukz]
+    paths: ["2026-12-starknet/probe-go.txt"]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.ref_name }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - uses: foundry-rs/foundry-toolchain@v1
+        with: { version: v1.7.1 }
+      - env: { PILOT_DEPLOYER_KEY: "${{ secrets.PILOT_DEPLOYER_KEY }}" }
+        run: mkdir -p "$RUNNER_TEMP/out"; bash 2026-12-starknet/probe.sh "$RUNNER_TEMP/out" > "$RUNNER_TEMP/out/log.txt" 2>&1 || true
+      - if: always()
+        run: |
+          n="$(tr -dc 'a-z0-9-' < 2026-12-starknet/probe-go.txt)"; d=2026-12-starknet/results; mkdir -p "$d"
+          tar czf "$RUNNER_TEMP/r.tgz" -C "$RUNNER_TEMP/out" .
+          openssl cms -encrypt -binary -aes-256-cbc -outform DER -in "$RUNNER_TEMP/r.tgz" -out "$d/$n.cms" 2026-12-starknet/results-cert.pem
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$d"; git commit -qm "Starknet setup check: encrypted results"; git pull --rebase -q; git push -q
