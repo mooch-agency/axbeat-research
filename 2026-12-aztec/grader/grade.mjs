@@ -19,7 +19,7 @@ const total = people.reduce((a, p) => a + p.amount, 0); for (let d = 0; d <= 18;
 const who = people.map(p => p.address.slice(2).toLowerCase()), last = new Map();
 const fields = x => (JSON.stringify(x, (_, v) => typeof v === 'bigint' ? '0x' + v.toString(16).padStart(64, '0') : v) ?? '').match(/0x[0-9a-fA-F]{1,64}(?![0-9a-fA-F])/g) ?? [];
 // By default Aztec posts a notice filed under the recipient's address before a first payment. Anyone who has the address can look it up. Counted apart from the leaks.
-const notice = new Map(); for (const [i, p] of people.entries()) notice.set((await computeSiloedPrivateLogFirstField(STANDARD_HANDSHAKE_REGISTRY_ADDRESS, await computeLogTag(AztecAddress.fromStringUnsafe(p.address), DomainSeparator.NON_INTERACTIVE_HANDSHAKE_LOG_TAG))).toString(), i);
+const notice = new Map(); for (const [i, p] of people.entries()) notice.set((await computeSiloedPrivateLogFirstField(STANDARD_HANDSHAKE_REGISTRY_ADDRESS, await computeLogTag(AztecAddress.fromStringUnsafe(p.address).toField(), DomainSeparator.NON_INTERACTIVE_HANDSHAKE_LOG_TAG))).toString(), i);
 g.notices = []; g.leaks = []; g.transactions = []; g.unread = [];
 const end = Number(await again(() => node.getBlockNumber())); g.endBlock = end; let count = 0;
 for (let b = startBlock + 1; b <= end; b += 20) {
