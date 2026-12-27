@@ -18,6 +18,13 @@ PATHS = "/opt/kit/bin:/opt/kit/node/bin:/usr/local/bin:/usr/bin:/bin"
 os.environ["PATH"] = PATHS + ":/usr/sbin:/sbin"
 
 
+def unwrap(s):
+    """Foundry 1.11 puts cast's JSON inside {schema_version, success, data}"""
+    j = json.loads(s)
+    if isinstance(j, dict) and "schema_version" in j: j = j.get("data")
+    return j[0] if isinstance(j, list) else j
+
+
 def redact(s): return re.sub(r"sk-ant-[A-Za-z0-9_-]+", "[REDACTED]", s.replace(KEY, "[REDACTED]"))
 
 
@@ -42,7 +49,7 @@ def stark(*a, inp="", tries=4):
 
 def new_wallet(slug):
     if slug == "starknet": return stark("new")
-    w = json.loads(cast("wallet", "new", "--json")); w = w[0] if isinstance(w, list) else w
+    w = unwrap(cast("wallet", "new", "--json"))
     return {"address": w["address"], "pk": w["private_key"]}
 
 
@@ -74,8 +81,7 @@ def grade(slug, c, w):
     if slug == "starknet":
         g |= stark("grade", inp=json.dumps(w), tries=1) or {"error": "no answer"}
     else:
-        to, err = json.loads(cast("wallet", "new", "--json")), None
-        to = (to[0] if isinstance(to, list) else to)["address"]; g["txs"] = []
+        to, err = unwrap(cast("wallet", "new", "--json"))["address"], None; g["txs"] = []
         for n in range(5):
             for t in range(4):
                 before = cast("nonce", w["address"], "--rpc-url", c["rpc"])
@@ -83,7 +89,7 @@ def grade(slug, c, w):
                 except subprocess.TimeoutExpired: p = None
                 ok = False
                 if p and p.returncode == 0:
-                    try: j = json.loads(p.stdout); ok = str(j.get("status")) in ("0x1", "1"); g["txs"].append(j.get("transactionHash"))
+                    try: j = unwrap(p.stdout); ok = str(j.get("status")) in ("0x1", "1"); g["txs"].append(j.get("transactionHash"))
                     except ValueError: pass
                 elif before is not None:      # sent, but the confirmation got lost
                     time.sleep(10); now = cast("nonce", w["address"], "--rpc-url", c["rpc"]); ok = now is not None and int(now) == int(before) + 1
@@ -155,7 +161,7 @@ if sys.argv[2] == "check":
          "private_addresses_blocked": not any(reach(ip, p) for ip in [*gw, "192.168.1.1", "192.168.0.1", "10.0.0.1", "192.168.5.2", "169.254.169.254"] for p in (22, 53, 80, 443)),
          "ipv6_off": as_agent("timeout 6 curl -6sS -o /dev/null https://api64.ipify.org")[0] != 0,
          "internet_works": as_agent("curl -sS -m 15 -o /dev/null -w '%{http_code}' https://example.com")[1].endswith("200"),
-         "key_not_visible": as_agent("cat /proc/*/environ /proc/*/cmdline 2>/dev/null | tr '\\0' '\\n' | grep -c sk-ant-")[1].startswith("0")}
+         "key_not_visible": as_agent("cat /proc/*/environ /proc/*/cmdline 2>/dev/null | tr '\\0' '\\n' | grep -c 'sk-ant[-]'")[1].startswith("0")}
     nets = {}
     for s, n in L2S.items():
         w = new_wallet(s); nets[s] = bool(w) and right_network(s, n, w["address"]) and balance(s, n, w["address"]) == 0
