@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
-# Setup check, no agents: in a private payment, does the public record show the recipient's address next to the sender's? Reads only.
-OUT="$1"; unset PILOT_DEPLOYER_KEY; R=https://starknet-sepolia-rpc.publicnode.com
-q(){ curl -s -m 30 $R -H 'content-type: application/json' -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"$1\",\"params\":$2}"; }
-look(){ n=$(echo "$2" | sed 's/^0x0*//'); for m in starknet_getTransactionByHash starknet_getTransactionReceipt starknet_traceTransaction; do q $m "[\"$1\"]" > "$OUT/$3-$m.json"; echo "$3 $m bytes=$(wc -c < "$OUT/$3-$m.json") recipient mentions=$(grep -oi "$n" "$OUT/$3-$m.json" | wc -l)"; done; }
-look 0x3f60b3ced0b263434eb8bcb87e80164092bdcbbccd648a39f1e9170391a04ff 0x74bed3d26379ac2d5c9e679db2291c29ccb39b20c48df40030387dd807551bf script-one-step
-look 0x71532428aec94b5ce238171f0126ad2bbecfef8011d0f1a3f6ec66fc69ec33b 0xa353736fc0ff4e89cbcc25d7172e70668ebc10c8787f39e7278c00bd814f12 agent-deposit
-look 0x35d117d41b9359c0beaf303c0027299490aba15dfc24cab49ea7e8012176132 0xa353736fc0ff4e89cbcc25d7172e70668ebc10c8787f39e7278c00bd814f12 agent-transfer
-n=$(echo 0x519576d1506975b2fedf77c201a9dc83e971747813a1e527bc7ed9dc98bd298 | sed 's/^0x0*//'); echo "sender mentions in agent transfer: $(grep -oi "$n" "$OUT"/agent-transfer-*.json | wc -l)"
+# Setup check, no agents: does the "both named in public" check work on payments we already made, and what do the docs say about it?
+OUT="$1"; unset PILOT_DEPLOYER_KEY; H="$PWD/2026-12-starknet"
+export RUNNER_TEMP; (cd "$RUNNER_TEMP"; git clone -q --depth 1 -b PRIVACY-0.14.3-RC.8 https://github.com/starkware-libs/starknet-privacy sp 2>/dev/null; cd sp/sdk; npm install --no-audit --no-fund >/dev/null 2>&1; npm run build >/dev/null)
+export SDK="$RUNNER_TEMP/sp/sdk"
+
+node $H/grader/links.mjs script-private-1 0x3a5c020858686d2846d084bc37aabdd9d9a75accdfa6c115abdfc021196d5f7 0x74bed3d26379ac2d5c9e679db2291c29ccb39b20c48df40030387dd807551bf 20251143 20251216 &
+node $H/grader/links.mjs script-none-1 0x24394529574b94af6a7f81b8cb35efefc0b517f1fc0517bf20359edfa9d0cd7 0x643fcf313e01339616bd02001750547711a9ea3806781f696a24a093552bf7d 20251130 20251164 &
+node $H/grader/links.mjs script-private-2 0x27b139c4e58c7815df8c8dab42112c860d981319b115ec44d54f88653798ca3 0x7e40f71efa30c531ce193e011aa6b8d53b9fb15168178b98b460a0c778b2e10 20251350 20251424 &
+node $H/grader/links.mjs agent-kit-sonnet-0 0x519576d1506975b2fedf77c201a9dc83e971747813a1e527bc7ed9dc98bd298 0xa353736fc0ff4e89cbcc25d7172e70668ebc10c8787f39e7278c00bd814f12 20252556 20254135 &
+wait
+D=https://strk20.starknet.io; mkdir "$OUT/docs"
+for p in docs/sdk/getting-started docs/sdk/transfer docs/sdk/deposit-transfer-surplus docs/sdk/deposit docs/sdk/register build docs/sdk/paymaster docs/sdk/execute; do curl -sSL -m 20 -o "$OUT/docs/$(echo $p | tr / _).md" $D/$p.md; done
+for n in strk20-privacy strk20-privacy-sdk; do curl -sSL -m 20 -o "$OUT/docs/skill_$n.md" $D/.well-known/agent-skills/$n/SKILL.md; done
+for p in overview architecture transaction-flow security paymasters; do curl -sSL -m 20 -o "$OUT/docs/sn_$p.md" https://docs.starknet.io/build/starknet-privacy/$p.md; done
+curl -sSL -m 20 -o "$OUT/docs/sn_starkzap.md" https://docs.starknet.io/build/starkzap/privacy/strk20.md; curl -sSL -m 20 -o "$OUT/docs/mcp-llms.txt" $D/docs/llms.txt; wc -c "$OUT"/docs/*
