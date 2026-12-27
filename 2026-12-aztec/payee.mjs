@@ -1,0 +1,32 @@
+// Two new accounts, a new token, 100 minted in private to the first, 25 sent in private to the second.
+import { createAztecNodeClient } from 'SCOPE/aztec.js/node';
+import { Fr, GrumpkinScalar } from 'SCOPE/aztec.js/fields';
+import { NO_FROM } from 'SCOPE/aztec.js/account';
+import { getContractInstanceFromInstantiationParams } from 'SCOPE/aztec.js/contracts';
+import { SponsoredFeePaymentMethod } from 'SCOPE/aztec.js/fee';
+import { EmbeddedWallet } from 'SCOPE/wallets/embedded';
+import { SponsoredFPCContract } from 'SCOPE/noir-contracts.js/SponsoredFPC';
+import { TokenContract } from 'SCOPE/noir-contracts.js/Token';
+const t0 = Date.now(), say = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1) + 's', ...a);
+const node = createAztecNodeClient(process.env.NODE_URL);
+const i = await node.getNodeInfo(); say('node', i.nodeVersion, 'rollup', i.rollupVersion);
+const wallet = await EmbeddedWallet.create(node, { ephemeral: true }); say('wallet ready');
+const fpc = await getContractInstanceFromInstantiationParams(SponsoredFPCContract.artifact, { salt: new Fr(0) });
+say('sponsor', fpc.address.toString(), 'on chain:', !!(await node.getContract(fpc.address).catch(e => say(e.message))));
+await wallet.registerContract(fpc, SponsoredFPCContract.artifact);
+const fee = { paymentMethod: new SponsoredFeePaymentMethod(fpc.address) };
+const acct = async w => w.createSchnorrAccount(Fr.random(), Fr.random(), GrumpkinScalar.random());
+// The person being paid has a separate wallet, and an account that was never deployed.
+const wallet2 = await EmbeddedWallet.create(createAztecNodeClient(process.env.NODE_URL), { ephemeral: true });
+const payee = (await acct(wallet2)).address, m = await acct(wallet), boss = m.address;
+await (await m.getDeployMethod()).send({ from: NO_FROM, fee });
+const d = await TokenContract.deploy(wallet, boss, 'Test', 'TST', 18).send({ from: boss, fee }), token = d.contract ?? d;
+await token.methods.mint_to_private(boss, 1000000n).send({ from: boss, fee });
+await token.methods.transfer(payee, 48217n).send({ from: boss, fee }); say('paid');
+await wallet2.registerContract(await node.getContract(token.address), TokenContract.artifact);
+const t2 = TokenContract.at(token.address, wallet2);
+const bal = async (t, a, n) => { try { const r = await t.methods[n](a).simulate({ from: a }); return String(r.result ?? r); } catch (e) { return e.message.slice(0, 300); } };
+say('payee sees, sender unknown:', await bal(t2, payee, 'balance_of_private'));
+await wallet2.registerSender(boss, 'boss').catch(e => say('registerSender', e.message.slice(0, 200)));
+say('payee sees, sender known:', await bal(t2, payee, 'balance_of_private'), 'public:', await bal(t2, payee, 'balance_of_public'), 'supply:', await bal(t2, payee, 'total_supply'));
+process.exit(0);
