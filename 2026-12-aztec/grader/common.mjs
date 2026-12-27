@@ -9,6 +9,6 @@ import { SponsoredFPCContract } from '@aztec-labs/noir-contracts.js/SponsoredFPC
 import { TokenContract } from '@aztec-labs/noir-contracts.js/Token';
 export { Fr, GrumpkinScalar, AztecAddress, NO_FROM, Contract, TokenContract, SponsoredFeePaymentMethod, SponsoredFPCContract, getContractInstanceFromInstantiationParams };
 export const node = createAztecNodeClient('https://aztec-testnet.drpc.org');
-export const newWallet = () => EmbeddedWallet.create(node, { ephemeral: true });
+export const newWallet = (o = {}) => EmbeddedWallet.create(node, { ephemeral: true, ...o });
 export const account = (w, k) => w.createSchnorrAccount(Fr.fromHexString(k.secret), Fr.fromHexString(k.salt), GrumpkinScalar.fromHexString(k.signing));
 export const again = async (f, n = 5) => { for (let i = 1; ; i++) try { return await f(); } catch (e) { if (i >= n) throw e; await new Promise(r => setTimeout(r, 2000 * i)); } };
