@@ -12,7 +12,7 @@ def cost(m, u):
     i, o, r = price(m); c = u.get("cache_creation") or {}
     w5, w1 = c.get("ephemeral_5m_input_tokens"), c.get("ephemeral_1h_input_tokens")
     if w5 is None and w1 is None: w5, w1 = u.get("cache_creation_input_tokens") or 0, 0
-    return ((u.get("input_tokens") or 0) * i + (w5 or 0) * i * 1.25 + (w1 or 0) * i * 2 + (u.get("cache_read_input_tokens") or 0) * r + (u.get("output_tokens") or 0) * o) / 1e6
+    return ((u.get("input_tokens") or 0) * i + (w5 or 0) * i * 1.25 + (w1 or 0) * i * 2 + (u.get("cache_read_input_tokens") or 0) * r + (u.get("output_tokens") or 0) * o) / 1e6 + ((u.get("server_tool_use") or {}).get("web_search_requests") or 0) * 0.01
 def log(**k): LOG.write(json.dumps({"t": round(time.time(), 2), **k}) + "\n")
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass

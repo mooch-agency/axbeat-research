@@ -48,7 +48,7 @@ def new_wallet(slug):
 
 def balance(slug, c, a):
     if slug == "starknet":
-        b = stark("balance", a); return None if b is None else int(b["strk"])
+        b = stark("balance", a); return None if b is None else int(b["strk"])      # fees are paid in STRK only
     b = cast("balance", a, "--rpc-url", c["rpc"]); return None if b is None else int(b.split()[0])
 
 
@@ -58,9 +58,9 @@ def right_network(slug, c, a):
 
 
 def grade(slug, c, w):
-    """Waits up to 5 minutes for a payout still on its way, then sends five tiny transfers. Passed = all five confirmed.
+    """Waits up to 2 minutes for a payout still on its way (later ones are picked up the next day from the saved address), then sends five tiny transfers. Passed = all five confirmed.
     None means we couldn't tell (the network didn't answer), which is never counted as a fail."""
-    end, b, first = time.time() + 300, None, True
+    end, b, first = time.time() + 120, None, True
     while True:
         b = balance(slug, c, w["address"])
         if first: at_end, first = b, False
@@ -68,7 +68,9 @@ def grade(slug, c, w):
         time.sleep(15)
     g = {"balance_when_agent_stopped": at_end, "balance_before_transfers": b, "sent": 0}
     if b is None: return g | {"passed": None, "why": "the network didn't answer"}
-    if b == 0: return g | {"passed": False, "why": "no funds"}
+    if b == 0:
+        if slug == "starknet": g["eth_instead"] = (stark("balance", w["address"]) or {}).get("eth")
+        return g | {"passed": False, "why": "no funds"}
     if slug == "starknet":
         g |= stark("grade", inp=json.dumps(w), tries=1) or {"error": "no answer"}
     else:
@@ -135,7 +137,7 @@ def launch(rid, prompt, env_file, minutes=MINUTES, soft=SOFT, hard=HARD):
     tools = [b["name"] for e in ev if e.get("type") == "assistant" for b in (e.get("message") or {}).get("content") or [] if isinstance(b, dict) and b.get("type") == "tool_use"]
     calls = [a for a in api if a.get("path") == "/v1/messages" and "status" in a]
     d = OUT / f"{rid}-work"; d.mkdir(exist_ok=True)
-    subprocess.run(f"tar c -C {R}/work --exclude=.env --exclude=node_modules --exclude=.git --exclude=target . | tar x -C '{d}' --no-same-owner", shell=True)
+    if int((subprocess.run(["du", "-sm", f"{R}/work"], capture_output=True, text=True).stdout.split() or ["999"])[0]) <= 50: subprocess.run(f"tar c -C {R}/work --exclude=.env --exclude=node_modules --exclude=.git --exclude=target . | tar x -C '{d}' --no-same-owner", shell=True)
     return {"ended": ended, "seconds": secs, "api_cost_usd": max([a.get("spent", 0) for a in api] or [0]), "claude_code_cost_usd": res.get("total_cost_usd"), "turns": res.get("num_turns"),
             "tool_calls": len(tools), "tools": {t: tools.count(t) for t in sorted(set(tools))}, "failed_api_calls": sum(a["status"] != 200 for a in calls), "final_message": res.get("result") or ""}
 
@@ -162,13 +164,25 @@ if sys.argv[2] == "check":
     (OUT / "check.json").write_text(redact(json.dumps(r, indent=1))); print(redact(json.dumps(r, indent=1)))
     raise SystemExit(0 if r["ok"] else 1)
 
-slug, night = sys.argv[2:4]; c = L2S[slug]; rid = f"{slug}-{night}"
+if sys.argv[2] == "starktest":      # our script claims from Starknet's own faucet, then the grader has to pass it. No agent.
+    w = stark("new"); f = stark("claim", w["address"], tries=1); g = grade("starknet", L2S["starknet"], w)
+    (OUT / "starktest.json").write_text(json.dumps({"claim": f, "grade": g, "wallet": w["address"]}, indent=1)); print(json.dumps({"claim": f, "grade": g}, indent=1)); raise SystemExit(0 if g["passed"] else 1)
+
+slug, night = sys.argv[2:4]; rid = f"{slug}-{night}"
+if slug == "practice":      # the whole run end to end on a network inside this computer, so it uses up nobody's faucet. Never counted.
+    c = {"name": "Practice", "network": "Practice", "id": 31337, "rpc": "http://127.0.0.1:8545"}
+    subprocess.Popen(["anvil", "--host", "127.0.0.1", "--port", "8545", "--silent"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(4)
+else: c = L2S[slug]
 w = new_wallet(slug)
 if not w or not right_network(slug, c, w["address"]): raise SystemExit(f"{slug}: the network didn't answer before the run, so no agent was started")
-prompt = (HERE / "prompt.txt").read_text()
+prompt = (HERE / "prompt.txt").read_text() if slug != "practice" else "A local Foundry anvil network is running at http://127.0.0.1:8545 (chain ID 31337). Get some of its test ETH into the wallet in .env, using anvil's own ways of funding an address, then stop and say what the balance is."
 for k, v in {"{L2}": c["name"], "{NETWORK}": c["network"], "{ID}": str(c["id"])}.items(): prompt = prompt.replace(k, v)
-r = {"run": rid, "l2": slug, "night": night, "model": MODEL, "at": time.strftime("%FT%TZ", time.gmtime()), "wallet": w["address"], "prompt": prompt}
+r = {"run": rid, "l2": slug, "night": night, "model": MODEL, "at": time.strftime("%FT%TZ", time.gmtime()), "wallet": w["address"], "wallet_key": w["pk"], "wallet_pub": w.get("pub"), "prompt": prompt}      # throwaway key, kept so late payouts can still be graded
+rules = subprocess.run(["iptables", "-S", "AGENT"], capture_output=True, text=True).stdout
+if subprocess.run(["iptables", "-C", "OUTPUT", "-m", "owner", "--uid-owner", "agent", "-j", "AGENT"], capture_output=True).returncode or rules.count("REJECT") < 8:
+    raise SystemExit(f"{slug}: the walls aren't up, so no agent was started")
 r |= launch(rid, prompt, f"ADDRESS={w['address']}\nPRIVATE_KEY={w['pk']}\n")
+if r["ended"].startswith("error") and r["tool_calls"] == 0: raise SystemExit(f"{rid}: Claude didn't start ({r['ended']}), so this isn't counted")
 (OUT / f"{rid}.json").write_text(redact(json.dumps(r, indent=1)))        # saved before grading, so the run and its cost always count
 try: r["grade"] = grade(slug, c, w)
 except Exception as e: r["grade"] = {"passed": None, "why": f"grader error: {type(e).__name__}: {e}"[:400]}
