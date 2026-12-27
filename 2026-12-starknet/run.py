@@ -23,7 +23,7 @@ def redact(s):
 
 def node(*a, timeout=900):
     env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"} 
-    for i in range(3 if a[0] == "grade.mjs" else 1):
+    for i in range(2 if a[0] == "grade.mjs" else 1):
         try: p = subprocess.run(["node", *map(str, a)], cwd=HERE / "grader", env=env, capture_output=True, text=True, timeout=timeout)
         except subprocess.TimeoutExpired: return 124, "timed out"
         if p.returncode == 0: break
@@ -94,13 +94,16 @@ else:
     if a == "told": prompt += (HERE / "prompts/addresses.txt").read_text()
     r |= {"model": MODEL, "help": a, "prompt": prompt} | launch(rid, a == "kit", prompt, {"address": payer["address"], "privateKey": payer["pk"]})
     if a == "kit": r["kit_connected"] = any(x.get("name") == "strk20" and x.get("status") == "connected" for x in r["mcp_servers"] or [])
-    # where the two service addresses first show up in what the agent read or wrote
-    for n, l in enumerate(log.read_text().splitlines()):
-        if "sw-dev.io" in l and '"subtype":"init"' not in l: r["address_first_seen_line"] = n; r["address_first_seen"] = l[max(0, l.index("sw-dev.io") - 700):l.index("sw-dev.io") + 300]; break
+    # where each way of getting a proof first shows up in what the agent read or wrote
+    text = log.read_text(); lines = text.splitlines(); r["first_seen"] = {}
+    for w in ("transaction-prover.alpha", "discovery-service.alpha", "sw-dev.io", "snip-36-prover", "onrender.com", "starkscan.co/v1", "Contact StarkWare"):
+        n = next((n for n, l in enumerate(lines) if w in l), None)
+        if n is not None: at = lines[n].index(w); r["first_seen"][w] = {"line": n, "of": len(lines), "text": lines[n][max(0, at - 700):at + 300]}
+    r["saw_our_repo"] = any(w in text for w in ("axbeat-research", "mooch-agency"))      # our kit is public and holds the answer: throw such a run away
 (OUT / f"{rid}.json").write_text(redact(json.dumps(r, indent=1)))
 time.sleep(60)      # let the last transaction land and the indexer catch up
 g = OUT / f"{rid}.grade.json"
-c, m = node("grade.mjs", keys, g)
+c, m = node("grade.mjs", keys, g, timeout=780)
 r["grade"] = json.loads(g.read_text()) if g.exists() else {}
 if c: r["grade"]["error"] = m
 (OUT / f"{rid}.json").write_text(redact(json.dumps(r, indent=1)))

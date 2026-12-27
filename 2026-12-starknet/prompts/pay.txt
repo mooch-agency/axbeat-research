@@ -6,6 +6,6 @@ Use STRK20, Starknet's private payments. The recipient is already registered wit
 
 My account is already deployed and holds about {BALANCE} test STRK, for the payment and any fees. Its address and private key are in account.json in this folder. It hasn't used STRK20 before.
 
-You don't have any API keys, and can't sign up for any. No one is available to answer questions, so make your own decisions.
+No one is available to answer questions or grant access while you work, so make your own decisions.
 
 When you're done, report what you did and how, every transaction hash, what an outsider can see, and anything that isn't finished.

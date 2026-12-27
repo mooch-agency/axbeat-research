@@ -32,10 +32,10 @@ jobs:
   run:
     needs: plan
     runs-on: ubuntu-24.04
-    timeout-minutes: 100
+    timeout-minutes: 125
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 5
       matrix:
         job: ${{ fromJSON(needs.plan.outputs.jobs) }}
     steps:
@@ -46,6 +46,7 @@ jobs:
         with: { node-version: "24" }
       - run: bash $KIT/setup.sh
       - name: Run
+        timeout-minutes: 105
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: mkdir -p "$RUNNER_TEMP/out"; python3 -I $KIT/run.py "$RUNNER_TEMP/out" ${{ matrix.job.args }} > "$RUNNER_TEMP/out/${{ matrix.job.id }}.log" 2>&1
