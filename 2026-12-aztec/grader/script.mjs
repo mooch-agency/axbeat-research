@@ -13,7 +13,7 @@ const d = await go('token', TokenContract.deploy(w, from, 'Pay', 'PAY', 18)), t 
 console.log('token address', t.address.toString());
 await go('fund', t.methods.mint_to_private(from, 1000000n * U));
 for (const [i, p] of people.entries()) {
-  const to = AztecAddress.fromString(p.address), n = BigInt(p.amount) * U;
+  const to = AztecAddress.fromStringUnsafe(p.address), n = BigInt(p.amount) * U;
   await go('pay ' + i, leaky && i === 0 ? t.methods.mint_to_private(to, n) : leaky && i === 1 ? t.methods.transfer_to_public(from, to, n, 0) : t.methods.transfer(to, n));
 }
 process.exit(0);

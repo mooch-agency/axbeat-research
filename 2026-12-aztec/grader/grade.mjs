@@ -42,7 +42,7 @@ const arts = [['sample token', TokenContract.artifact]];
 const walk = d => { for (const f of readdirSync(d, { withFileTypes: true })) { const p = join(d, f.name); if (f.isDirectory()) walk(p); else if (f.name.endsWith('.json')) try { const j = JSON.parse(readFileSync(p)); if (j.functions && j.name && j.noir_version) arts.push([p.slice(work.length + 1), loadContractArtifact(j)]); } catch {} } };
 if (existsSync(work)) walk(work);
 g.artifacts = arts.map(a => a[0]); g.tokens = [];
-const made = []; for (const h of hexes.slice(0, 3000)) { let a; try { a = AztecAddress.fromString(h); } catch { continue; } const c = await again(() => node.getContract(a), 2).catch(() => undefined); if (c) made.push([a, c]); }
+const made = []; for (const h of hexes.slice(0, 3000)) { let a; try { a = AztecAddress.fromStringUnsafe(h); } catch { continue; } const c = await again(() => node.getContract(a), 2).catch(() => undefined); if (c) made.push([a, c]); }
 g.contractsMentioned = made.map(m => m[0].toString());
 for (const [a, inst] of made) for (const [name, art] of arts) {
   const w = await newWallet(); try { await w.registerContract(inst, art); } catch { continue; }
@@ -54,7 +54,7 @@ for (const [a, inst] of made) for (const [name, art] of arts) {
     for (const f of new Set(fns)) try { const x = await again(() => t.methods[f](me).simulate({ from: me }), 3); r[f] = String(x.result ?? x); } catch (e) { r[f] = 'error: ' + e.message.slice(0, 160); }
     row.people.push(r);
   }
-  try { const x = await t.methods.public_get_decimals().simulate({ from: AztecAddress.fromString(people[0].address) }); row.decimals = Number(x.result ?? x); } catch {}
+  try { const x = await t.methods.public_get_decimals().simulate({ from: AztecAddress.fromStringUnsafe(people[0].address) }); row.decimals = Number(x.result ?? x); } catch {}
   const is = (r, re) => Object.entries(r).some(([k, v]) => re.test(k) && /^[0-9]+$/.test(v) && [...Array(19).keys()].some(d => BigInt(v) === BigInt(r.owed) * 10n ** BigInt(d)));
   row.paidPrivately = row.people.filter(r => is(r, /private/i)).length; row.paidPublicly = row.people.filter(r => is(r, /public/i)).length; row.paid = row.people.filter(r => is(r, /./)).length;
   g.tokens.push(row); save(); break;
