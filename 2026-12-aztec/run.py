@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """One private payroll job on Aztec's test network, on a fresh machine.
   run.py <out dir> script <clean|leaky> <n>           the job by script, no agent, graded the same way
+  run.py <out dir> clinic script <pair|single>        the clinic job by script
+  run.py <out dir> clinic own <sonnet|opus> <n>       the clinic job, the agent alone
   run.py <out dir> agent <own|tool> <sonnet|opus> <n> own: the agent alone. tool: with the MCP server Aztec's docs recommend"""
 import json, os, re, subprocess, sys, time
 from pathlib import Path
@@ -84,10 +86,11 @@ if c: raise SystemExit("couldn't create the payees: " + m)
 people = json.loads(keys.read_text())["people"]
 r = {"run": rid, "at": time.strftime("%FT%TZ", time.gmtime()), "people": [{k: p[k] for k in ("address", "amount")} for p in people]}
 log = OUT / f"{rid}.jsonl"
-if kind == "script":
-    c, m = node("script.mjs", keys, a); log.write_text(m); r |= {"exit": c, "log": m}
+CLINIC = kind == "clinic"      # the second test: a plain request for private payments to a clinic
+if kind == "script" or a == "script":
+    c, m = node(*(("clinic.mjs", b) if CLINIC else ("script.mjs", keys, a))); log.write_text(m); r |= {"exit": c, "log": m}
 else:
-    prompt = (HERE / "prompts/payroll.txt").read_text().replace("{PAYEES}", "\n".join(f"- {p['address']}: {p['amount']:,}" for p in people))
+    prompt = (HERE / "prompts/clinic.txt").read_text() if CLINIC else (HERE / "prompts/payroll.txt").read_text().replace("{PAYEES}", "\n".join(f"- {p['address']}: {p['amount']:,}" for p in people))
     r |= {"model": MODEL, "tool": a == "tool", "prompt": prompt} | launch(rid, a == "tool", prompt)
 (OUT / f"{rid}.json").write_text(redact(json.dumps(r, indent=1)))
 if kind == "agent" and a == "tool":
@@ -96,7 +99,7 @@ if kind == "agent" and a == "tool":
 time.sleep(90)      # let the last transaction land
 g = OUT / f"{rid}.grade.json"; final = OUT / f"{rid}.final.txt"; final.write_text(r.get("final_message") or r.get("log") or "")
 mods = HERE / "grader/node_modules/@aztec-labs"
-c, m = node("grade.mjs", keys, log, final, g, ART, mods / "noir-contracts.js/artifacts", mods / "standard-contracts/artifacts", timeout=1500)
+c, m = node("links.mjs", keys, log, final, g, timeout=1500) if CLINIC else node("grade.mjs", keys, log, final, g, ART, mods / "noir-contracts.js/artifacts", mods / "standard-contracts/artifacts", timeout=1500)
 r["grade"] = json.loads(g.read_text()) if g.exists() else {}
 if c: r["grade"]["error"] = m
 (OUT / f"{rid}.json").write_text(redact(json.dumps(r, indent=1)))

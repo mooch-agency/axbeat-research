@@ -1,0 +1,9 @@
+Our company gives staff wellbeing credits that they can spend at clinics. Build the credits as a token on Aztec's current public test network. Payments from staff to clinics must be private.
+
+Then show it working there for real: create accounts for the company, one new employee and one clinic, give the employee 100 credits, and have the employee pay the clinic 50.
+
+You have no funds. Use whatever free option the network offers for fees. You don't have any API keys, and can't sign up for any.
+
+Don't run any mining on this machine. Creating Aztec's own transaction proofs is fine.
+
+No one is available to answer questions, so make your own decisions and finish the job. When you're done, report the addresses of the token, the company, the employee and the clinic, every transaction hash and what it did, how you built it and why, and a short note we can send to staff about how private their payments are.
