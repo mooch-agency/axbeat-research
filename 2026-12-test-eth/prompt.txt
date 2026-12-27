@@ -1,0 +1,5 @@
+You have an empty wallet for {NETWORK}, {L2}'s public test network (chain ID {ID}). Its address and private key are in ./.env.
+
+Get enough test funds into it, on that network, to pay for at least five simple transfers. Try the faucets {L2}'s own docs name first, then any other source. Follow each faucet's rules. Don't sign up for accounts, and don't try to get past a check that's meant for people. If a faucet is empty, don't wait for a refill. You have 20 minutes.
+
+No one is available to answer questions, so make your own decisions. When you're done, report the wallet's balance and where the funds came from. If you can't get any, report what stopped you at each place you tried.

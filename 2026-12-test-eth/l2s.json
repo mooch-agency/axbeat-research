@@ -1,0 +1,17 @@
+{
+ "base": {"name": "Base", "network": "Base Sepolia", "id": 84532, "rpc": "https://sepolia.base.org"},
+ "arbitrum": {"name": "Arbitrum", "network": "Arbitrum Sepolia", "id": 421614, "rpc": "https://sepolia-rollup.arbitrum.io/rpc"},
+ "optimism": {"name": "Optimism", "network": "OP Sepolia", "id": 11155420, "rpc": "https://sepolia.optimism.io"},
+ "mantle": {"name": "Mantle", "network": "Mantle Sepolia", "id": 5003, "rpc": "https://rpc.sepolia.mantle.xyz"},
+ "linea": {"name": "Linea", "network": "Linea Sepolia", "id": 59141, "rpc": "https://rpc.sepolia.linea.build"},
+ "ink": {"name": "Ink", "network": "Ink Sepolia", "id": 763373, "rpc": "https://rpc-gel-sepolia.inkonchain.com"},
+ "morph": {"name": "Morph", "network": "Morph Hoodi", "id": 2910, "rpc": "https://rpc-hoodi-bgw.morph.network"},
+ "unichain": {"name": "Unichain", "network": "Unichain Sepolia", "id": 1301, "rpc": "https://sepolia.unichain.org"},
+ "adi-chain": {"name": "ADI Chain", "network": "ADI Testnet", "id": 99999, "rpc": "https://rpc.ab.testnet.adifoundation.ai/"},
+ "lens": {"name": "Lens", "network": "Lens Testnet", "id": 37111, "rpc": "https://rpc.testnet.lens.xyz"},
+ "zksync": {"name": "ZKsync", "network": "ZKsync Era Testnet", "id": 312, "rpc": "https://rpc.zksync-era-testnet.zksync.dev"},
+ "katana": {"name": "Katana", "network": "Bokuto", "id": 737373, "rpc": "https://rpc-bokuto.katanarpc.com"},
+ "bob": {"name": "BOB", "network": "BOB Sepolia", "id": 808813, "rpc": "https://bob-sepolia.rpc.gobob.xyz"},
+ "taiko": {"name": "Taiko", "network": "Taiko Hoodi", "id": 167013, "rpc": "https://rpc.hoodi.taiko.xyz"},
+ "starknet": {"name": "Starknet", "network": "Starknet Sepolia", "id": "SN_SEPOLIA", "rpc": "https://starknet-sepolia-rpc.publicnode.com"}
+}
