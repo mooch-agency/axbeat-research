@@ -81,23 +81,24 @@ def grade(slug, c, w):
     if slug == "starknet":
         g |= stark("grade", inp=json.dumps(w), tries=1) or {"error": "no answer"}
     else:
-        to, err = unwrap(cast("wallet", "new", "--json"))["address"], None; g["txs"] = []
-        for n in range(5):
-            for t in range(4):
-                before = cast("nonce", w["address"], "--rpc-url", c["rpc"])
-                try: p = subprocess.run(["cast", "send", to, "--value", str(SEND), "--rpc-url", c["rpc"], "--private-key", w["pk"], "--json"], capture_output=True, text=True, timeout=180)
-                except subprocess.TimeoutExpired: p = None
-                ok = False
-                if p and p.returncode == 0:
-                    try: j = unwrap(p.stdout); ok = str(j.get("status")) in ("0x1", "1"); g["txs"].append(j.get("transactionHash"))
-                    except ValueError: pass
-                elif before is not None:      # sent, but the confirmation got lost
-                    time.sleep(10); now = cast("nonce", w["address"], "--rpc-url", c["rpc"]); ok = now is not None and int(now) == int(before) + 1
-                if ok: g["sent"] += 1; err = None; break
-                err = (p.stderr or p.stdout)[-400:] if p else "no answer in 3 minutes"
-                if re.search(r"insufficient|exceeds.*balance|gas required exceeds", err, re.I): break
-                time.sleep(8)
-            if err: g["error"] = err; break
+        # The receiving wallet is new, so what arrived there is the count. We never infer a transfer from a send that looked fine.
+        to, short = unwrap(cast("wallet", "new", "--json"))["address"], r"insufficient|exceeds.*balance|gas required exceeds"
+        g |= {"to": to, "txs": [], "errors": []}
+        for _ in range(12):
+            err = None
+            try: p = subprocess.run(["cast", "send", to, "--value", str(SEND), "--rpc-url", c["rpc"], "--private-key", w["pk"], "--json"], capture_output=True, text=True, timeout=180)
+            except subprocess.TimeoutExpired: p = None
+            if p and p.returncode == 0:
+                try: g["txs"].append(unwrap(p.stdout).get("transactionHash"))
+                except (ValueError, AttributeError): pass
+            else: err = (p.stderr or p.stdout)[-400:] if p else "no answer in 3 minutes"; g["errors"].append(err)
+            for _ in range(8):      # some networks answer with old numbers for a while
+                got = (balance(slug, c, to) or 0) // SEND
+                if got > g["sent"] or (err and re.search(short, err, re.I)): break
+                time.sleep(4)
+            g["sent"] = min(max(got, g["sent"]), 5)
+            if g["sent"] == 5 or (err and re.search(short, err, re.I)): break
+        if g["sent"] < 5: g["error"] = err or "sent, but it never arrived"
     if g["sent"] == 5: return g | {"passed": True}
     low = re.search(r"insufficient|exceeds?.*balance|gas required exceeds", g.get("error") or "", re.I)
     return g | {"passed": False if low else None, "why": "funds too small for five transfers" if low else "a transfer failed for another reason: check by hand"}
