@@ -1,0 +1,6 @@
+tasks/gas-golf/environment/tools/
+tasks/gas-golf/tests/tools/
+jobs/
+out/
+cache/
+__pycache__/

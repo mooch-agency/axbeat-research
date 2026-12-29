@@ -1,0 +1,31 @@
+schema_version = "1.4"
+artifacts = ["/home/agent/run/work/StakingRewards.sol"]
+
+[task]
+name = "axbeat/gas-golf"
+description = "Cut the gas of Synthetix StakingRewards without changing what it does."
+
+[metadata]
+category = "solidity"
+
+[agent]
+timeout_sec = 1200
+user = "agent"
+
+[environment]
+network_mode = "no-network"
+workdir = "/home/agent/run/work"
+build_timeout_sec = 900
+memory_mb = 12288
+
+[verifier]
+timeout_sec = 3000
+environment_mode = "separate"
+
+[verifier.env]
+GG_SEED = "${GG_SEED:-0x5eed}"
+GG_RUNS = "${GG_RUNS:-2000}"
+
+[verifier.environment]
+network_mode = "no-network"
+build_timeout_sec = 900

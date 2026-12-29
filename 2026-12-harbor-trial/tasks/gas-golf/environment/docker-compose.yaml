@@ -1,0 +1,19 @@
+# proxy holds the real API key and the spending caps. The agent's container never sees the key.
+services:
+  main:
+    memswap_limit: 12g
+    depends_on:
+      proxy: { condition: service_healthy }
+  proxy:
+    build: { context: ./proxy }
+    networks: [default]
+    volumes:
+      - ${GG_KEY_FILE:-/dev/null}:/run/key:ro
+      - ${GG_SPEND_DIR:-/tmp/gg-spend}:/spend
+    environment:
+      GG_TOTAL_CAP: ${GG_TOTAL_CAP:-0}
+      GG_MOCK: ${GG_MOCK:-}
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import socket; socket.create_connection(('127.0.0.1', 8899), 2)"]
+      interval: 1s
+      retries: 30

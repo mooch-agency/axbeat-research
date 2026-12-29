@@ -1,0 +1,78 @@
+# Gas golf in Harbor. Starts only when go.txt changes, never twice for the same name.
+# replay-N: regrades saved answers, no model, free.   trial-N: 3 paid runs per model.
+name: harbor-trial
+on:
+  push:
+    branches: [moochbot/project-thread-0knavq]
+    paths: ["2026-12-harbor-trial/go.txt"]
+permissions: { contents: read }
+concurrency: { group: harbor-trial, cancel-in-progress: false }
+defaults: { run: { working-directory: 2026-12-harbor-trial } }
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs: { name: "${{ steps.p.outputs.name }}", jobs: "${{ steps.p.outputs.jobs }}", kind: "${{ steps.p.outputs.kind }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.ref_name }}", persist-credentials: false }
+      - id: p
+        run: |
+          name="$(tr -d '[:space:]' < go.txt)"; kind="${name%-*}"
+          [[ "$name" =~ ^(replay|trial)-[0-9]+$ ]] || { echo "nothing to run"; exit 1; }
+          [ ! -e "results/$name" ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ] || { echo "$name has already run"; exit 1; }
+          case $kind in
+            replay) jobs="$(jq -nc '[range(24) | {id: "replay-\(.)", args: "replay \(.) 24"}]')" ;;
+            # the caps add up to $15
+            trial) jobs='[{"id":"claude-opus-5-5","args":"agents claude-opus-5-5 3","cap":3.5},{"id":"claude-opus-5-6","args":"agents claude-opus-5-6 3","cap":7},{"id":"claude-sonnet-5-5","args":"agents claude-sonnet-5-5 3","cap":1.5},{"id":"claude-sonnet-5-6","args":"agents claude-sonnet-5-6 3","cap":3}]' ;;
+          esac
+          { echo "name=$name"; echo "kind=$kind"; echo "jobs=$jobs"; } >> "$GITHUB_OUTPUT"
+  harbor:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy: { fail-fast: false, max-parallel: 20, matrix: { job: "${{ fromJSON(needs.plan.outputs.jobs) }}" } }
+    env: { HARBOR_TELEMETRY: "0", CLAUDE_CODE_MAX_OUTPUT_TOKENS: "32000" }
+    steps:
+      - run: '[ "$GITHUB_RUN_ATTEMPT" = 1 ]'
+        working-directory: /
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.ref_name }}", persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - run: |
+          ./prepare.sh; pip install -q uv; uv venv -q --python 3.12 "$RUNNER_TEMP/hb"; uv pip install -q --python "$RUNNER_TEMP/hb" harbor==0.32.0
+          mkdir -p "$RUNNER_TEMP/spend"; python3 config.py ${{ matrix.job.args }} > "$RUNNER_TEMP/job.json"
+      - name: Key for the proxy
+        if: needs.plan.outputs.kind == 'trial'
+        env: { K: "${{ secrets.ANTHROPIC_API_KEY }}" }
+        run: umask 077; printf %s "$K" > "$RUNNER_TEMP/key"
+      - name: Run
+        run: |
+          export PYTHONPATH=$PWD GG_SPEND_DIR=$RUNNER_TEMP/spend GG_TOTAL_CAP=${{ matrix.job.cap || 0 }}
+          [ -f "$RUNNER_TEMP/key" ] && export GG_KEY_FILE=$RUNNER_TEMP/key
+          "$RUNNER_TEMP/hb/bin/harbor" run -c "$RUNNER_TEMP/job.json" --yes > "$RUNNER_TEMP/harbor.log" 2>&1
+      - name: Encrypt
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/key"; mkdir -p "$RUNNER_TEMP/enc" "$RUNNER_TEMP/spend" jobs; cp -r "$RUNNER_TEMP/spend" "$RUNNER_TEMP/harbor.log" jobs/ || true
+          sudo tar czf "$RUNNER_TEMP/r.tgz" jobs
+          openssl cms -encrypt -binary -aes-256-cbc -outform DER -in "$RUNNER_TEMP/r.tgz" -out "$RUNNER_TEMP/enc/${{ matrix.job.id }}.cms" results-cert.pem
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "enc-${{ matrix.job.id }}", path: "${{ runner.temp }}/enc/" }
+  collect:
+    needs: [plan, harbor]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.ref_name }}" }
+      - uses: actions/download-artifact@v4
+        with: { path: "${{ runner.temp }}/dl", merge-multiple: true }
+      - run: |
+          d="results/${{ needs.plan.outputs.name }}"; mkdir -p "$d"; cp "$RUNNER_TEMP"/dl/*.cms "$d"/ || true
+          echo "run=$GITHUB_RUN_ID harbor=${{ needs.harbor.result }} finished=$(date -u +%FT%TZ)" > "$d/status.txt"
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$d"; git commit -qm "Harbor trial: encrypted results for ${{ needs.plan.outputs.name }}"
+          for i in 1 2 3 4; do git pull --rebase -q && git push -q && exit 0; sleep $((i*5)); done; exit 1

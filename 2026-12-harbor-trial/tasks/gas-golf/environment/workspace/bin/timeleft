@@ -1,0 +1,4 @@
+#!/bin/sh
+# Prints how much of the 20 minutes is left.
+d=$(cat "${TIMELEFT_FILE:?}"); l=$((d - $(date +%s))); [ $l -lt 0 ] && l=0
+printf '%d min %02d s left\n' $((l/60)) $((l%60))
