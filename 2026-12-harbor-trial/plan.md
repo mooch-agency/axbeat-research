@@ -33,7 +33,9 @@ We compare the two setups on: code we'd maintain (lines of our own, leaving out 
 
 - The sandbox is a Debian Docker container, not a bare GitHub Ubuntu machine. Node, npm and other tools GitHub preinstalls are missing.
 - Each run is graded on the same machine after its agent stops, and runs of one model go one after another, not side by side with other models.
-- Harbor sets a few extra Claude Code variables, such as a sandbox flag and one model name for every helper role. Agent 1 used no other models either.
+- Harbor sets a few extra Claude Code variables, such as a sandbox flag.
 - Harbor also passes a list of blocked web tools, which our tool list already left out.
 
 **Added before any paid run:** Harbor's network guard drops a reply that takes over 15 seconds to start, which would make Claude Code ask again and pay twice. Our proxy now starts a slow reply early, so the guard leaves it alone.
+
+**Fixed before the 12 counted runs:** because our traffic goes through a proxy, Harbor names every Claude Code model role after the model under test. With the Fable role named, Claude Code adds a paragraph to its system prompt saying "This iteration of Claude is Claude Fable 5", whatever the model is. The plumbing run had it, Agent 1 didn't, and we found it because the first request was 198 tokens longer. Our agent file now leaves those names out.

@@ -7,6 +7,7 @@ WORK = "/home/agent/run/work/StakingRewards.sol"
 class GasGolfClaude(ClaudeCode):
     def build_cli_flags(self):
         return super().build_cli_flags() + ' --tools Bash,Read,Edit,Write,Grep,Glob --strict-mcp-config'
+    def _model_alias_env(self, model, *, all_aliases): return {}   # Harbor names every model role after ours; naming the Fable one makes Claude Code tell Sonnet and Opus they are Claude Fable 5
     async def run(self, instruction, environment, context):
         await self.exec_as_agent(environment, command="echo $(($(date +%s) + 1200)) > /home/agent/run/deadline")   # for the timeleft command
         await super().run(instruction, environment, context)
