@@ -103,7 +103,8 @@ class H(http.server.BaseHTTPRequestHandler):
         with lock: held -= worst
         log(mock=True, path=self.path, model=q["model"], tools=[t.get("name") for t in q.get("tools") or []], effort=q.get("output_config"), max_tokens=q.get("max_tokens"), thinking=q.get("thinking"))
         if MOCK.startswith("HTTP "):   # pretend the API is failing
-            b = json.dumps({"type": "error", "error": {"type": "api_error", "message": "pretend failure"}}).encode()
+            kind, why = {"401": ("authentication_error", "invalid x-api-key"), "429": ("rate_limit_error", "This request would exceed your account's rate limit. Please try again later."), "529": ("overloaded_error", "Overloaded")}.get(MOCK[5:], ("api_error", "Internal server error"))   # the real API's words, since Harbor reads them to label a failure
+            b = json.dumps({"type": "error", "error": {"type": kind, "message": why}}).encode()
             self.send_response(int(MOCK[5:])); self.send_header("content-type", "application/json"); self.send_header("content-length", str(len(b))); self.send_header("connection", "close"); self.end_headers(); self.wfile.write(b); self.close_connection = True; return
         if MOCK.startswith("SLOW "): time.sleep(float(MOCK[5:]))   # pretend the model thinks for a while
         done = any(isinstance(x["content"], list) and any(c.get("type") == "tool_result" for c in x["content"]) for x in q["messages"])
