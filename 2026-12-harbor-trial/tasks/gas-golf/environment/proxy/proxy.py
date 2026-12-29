@@ -88,6 +88,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if MOCK.startswith("HTTP "):   # pretend the API is failing
             b = json.dumps({"type": "error", "error": {"type": "api_error", "message": "pretend failure"}}).encode()
             self.send_response(int(MOCK[5:])); self.send_header("content-type", "application/json"); self.send_header("content-length", str(len(b))); self.send_header("connection", "close"); self.end_headers(); self.wfile.write(b); self.close_connection = True; return
+        if MOCK.startswith("SLOW "): time.sleep(float(MOCK[5:]))   # pretend the model thinks for a while
         done = any(isinstance(x["content"], list) and any(c.get("type") == "tool_result" for c in x["content"]) for x in q["messages"])
         block, delta = ({"type": "text", "text": ""}, {"type": "text_delta", "text": "done"}) if done or not q.get("tools") else ({"type": "tool_use", "id": "toolu_1", "name": "Bash", "input": {}}, {"type": "input_json_delta", "partial_json": json.dumps({"command": MOCK, "timeout": 600000})})
         ev = [{"type": "message_start", "message": {"id": "msg_1", "type": "message", "role": "assistant", "model": q["model"], "content": [], "stop_reason": None, "stop_sequence": None, "usage": {"input_tokens": 1, "output_tokens": 1}}},

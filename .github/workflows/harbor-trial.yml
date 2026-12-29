@@ -1,5 +1,5 @@
 # Gas golf in Harbor. Starts only when go.txt changes, never twice for the same name.
-# replay-N: regrades saved answers, no model, free.   trial-N: 3 paid runs per model.
+# replay-N: regrades saved answers, no model, free.   check-N: one cheap real run to test the plumbing, not counted.   trial-N: 3 paid runs per model.
 name: harbor-trial
 on:
   push:
@@ -18,18 +18,19 @@ jobs:
       - id: p
         run: |
           name="$(tr -d '[:space:]' < go.txt)"; kind="${name%-*}"
-          [[ "$name" =~ ^(replay|trial)-[0-9]+$ ]] || { echo "nothing to run"; exit 1; }
+          [[ "$name" =~ ^(replay|check|trial)-[0-9]+$ ]] || { echo "nothing to run"; exit 1; }
           [ ! -e "results/$name" ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ] || { echo "$name has already run"; exit 1; }
           case $kind in
             replay) jobs="$(jq -nc '[range(24) | {id: "replay-\(.)", args: "replay \(.) 24"}]')" ;;
-            # the caps add up to $15
-            trial) jobs='[{"id":"claude-opus-5-5","args":"agents claude-opus-5-5 3","cap":3.5},{"id":"claude-opus-5-6","args":"agents claude-opus-5-6 3","cap":7},{"id":"claude-sonnet-5-5","args":"agents claude-sonnet-5-5 3","cap":1.5},{"id":"claude-sonnet-5-6","args":"agents claude-sonnet-5-6 3","cap":3}]' ;;
+            check) jobs='[{"id":"check","args":"agents claude-sonnet-5-5 1","cap":1.5}]' ;;
+            # with the check, the caps add up to $15
+            trial) jobs='[{"id":"claude-opus-5-5","args":"agents claude-opus-5-5 3","cap":3.5},{"id":"claude-opus-5-6","args":"agents claude-opus-5-6 3","cap":6},{"id":"claude-sonnet-5-5","args":"agents claude-sonnet-5-5 3","cap":1.2},{"id":"claude-sonnet-5-6","args":"agents claude-sonnet-5-6 3","cap":2.8}]' ;;
           esac
           { echo "name=$name"; echo "kind=$kind"; echo "jobs=$jobs"; } >> "$GITHUB_OUTPUT"
   harbor:
     needs: plan
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    timeout-minutes: 240
     strategy: { fail-fast: false, max-parallel: 20, matrix: { job: "${{ fromJSON(needs.plan.outputs.jobs) }}" } }
     env: { HARBOR_TELEMETRY: "0", CLAUDE_CODE_MAX_OUTPUT_TOKENS: "32000" }
     steps:
@@ -43,7 +44,7 @@ jobs:
           ./prepare.sh; pip install -q uv; uv venv -q --python 3.12 "$RUNNER_TEMP/hb"; uv pip install -q --python "$RUNNER_TEMP/hb" harbor==0.32.0
           mkdir -p "$RUNNER_TEMP/spend"; python3 config.py ${{ matrix.job.args }} > "$RUNNER_TEMP/job.json"
       - name: Key for the proxy
-        if: needs.plan.outputs.kind == 'trial'
+        if: needs.plan.outputs.kind != 'replay'
         env: { K: "${{ secrets.ANTHROPIC_API_KEY }}" }
         run: umask 077; printf %s "$K" > "$RUNNER_TEMP/key"
       - name: Run
@@ -55,6 +56,7 @@ jobs:
         if: always()
         run: |
           rm -f "$RUNNER_TEMP/key"; mkdir -p "$RUNNER_TEMP/enc" "$RUNNER_TEMP/spend" jobs; cp -r "$RUNNER_TEMP/spend" "$RUNNER_TEMP/harbor.log" jobs/ || true
+          sudo dmesg | grep "Killed process" > jobs/memory-kills.txt || true
           sudo tar czf "$RUNNER_TEMP/r.tgz" jobs
           openssl cms -encrypt -binary -aes-256-cbc -outform DER -in "$RUNNER_TEMP/r.tgz" -out "$RUNNER_TEMP/enc/${{ matrix.job.id }}.cms" results-cert.pem
       - uses: actions/upload-artifact@v4

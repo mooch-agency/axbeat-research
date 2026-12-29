@@ -12,5 +12,5 @@ if sys.argv[1] == "agents":
 else:
     k, n = int(sys.argv[2]), int(sys.argv[3])
     sols = sorted(KIT.glob("contracts/*.sol")) + sorted(KIT.glob("kit/variants/*/*.sol"))
-    base |= {"job_name": f"replay-{k}", "n_concurrent_trials": 2, "agents": [{"import_path": "agents.gg:Replay", "model_name": str(s.relative_to(KIT)).replace("/", "__"), "kwargs": {"sol": str(s)}} for s in sols[k::n]]}
+    base |= {"job_name": f"replay-{k}", "n_concurrent_trials": 2, "agents": [{"import_path": "agents.gg:Replay", "model_name": str(s.relative_to(KIT)).replace("/", ":"), "kwargs": {"sol": str(s)}} for s in sols[k::n]]}
 print(json.dumps(base, indent=1))
