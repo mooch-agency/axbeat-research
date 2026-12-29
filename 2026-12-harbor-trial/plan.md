@@ -35,3 +35,5 @@ We compare the two setups on: code we'd maintain (lines of our own, leaving out 
 - Each run is graded on the same machine after its agent stops, and runs of one model go one after another, not side by side with other models.
 - Harbor sets a few extra Claude Code variables, such as a sandbox flag and one model name for every helper role. Agent 1 used no other models either.
 - Harbor also passes a list of blocked web tools, which our tool list already left out.
+
+**Added before any paid run:** Harbor's network guard drops a reply that takes over 15 seconds to start, which would make Claude Code ask again and pay twice. Our proxy now starts a slow reply early, so the guard leaves it alone.

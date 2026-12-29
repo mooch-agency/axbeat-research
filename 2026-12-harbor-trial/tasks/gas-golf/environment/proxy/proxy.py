@@ -48,13 +48,22 @@ class H(http.server.BaseHTTPRequestHandler):
         t0 = time.time(); u = {}; status = None; ended = False
         if MOCK is not None and MOCK != "": return self.mock(q, worst)
         try:
+            up = os.environ.get("GG_UPSTREAM")   # a pretend API, for free rehearsals
             h = {k: v for k, v in self.headers.items() if k.lower() not in ("host", "x-api-key", "authorization", "accept-encoding", "content-length", "connection", "proxy-connection")}
             h["x-api-key"] = KEY; h["accept-encoding"] = "identity"
-            c = http.client.HTTPSConnection(HOST, 443, timeout=900); c.request("POST", self.path, raw, h); r = c.getresponse(); status = r.status
-            self.send_response(status)
-            for k, v in r.getheaders():
-                if k.lower() not in ("transfer-encoding", "content-length", "connection"): self.send_header(k, v)
-            self.send_header("connection", "close"); self.end_headers(); self.close_connection = True
+            c = http.client.HTTPConnection(up, timeout=900) if up else http.client.HTTPSConnection(HOST, 443, timeout=900); c.request("POST", self.path, raw, h)
+            # Harbor's network guard drops a plain HTTP reply that takes over 15 s to start, so a slow one is started early with a ping
+            early = threading.Timer(10, self.early, ()) if q.get("stream") else None; self.started = False; self.gate = threading.Lock()
+            if early: early.start()
+            r = c.getresponse(); status = r.status
+            if early: early.cancel()
+            with self.gate: begun, self.started = self.started, True
+            if not begun:
+                self.send_response(status)
+                for k, v in r.getheaders():
+                    if k.lower() not in ("transfer-encoding", "content-length", "connection"): self.send_header(k, v)
+                self.send_header("connection", "close"); self.end_headers()
+            self.close_connection = True
             stream = "event-stream" in (r.getheader("content-type") or ""); body = b""
             while True:
                 d = r.readline() if stream else r.read1(65536)
@@ -67,8 +76,10 @@ class H(http.server.BaseHTTPRequestHandler):
                         elif e.get("type") == "message_delta": u.update({k: v for k, v in (e.get("usage") or {}).items() if v is not None})
                         elif e.get("type") == "message_stop": ended = True
                 else: body += d
+                if begun and not stream: continue   # an error after an early start goes out as an error event, below
                 self.wfile.write(d); self.wfile.flush()
             if not stream:
+                if begun: self.wfile.write(b"event: error\ndata: " + json.dumps(json.loads(body)).encode() + b"\n\n")
                 ended = True
                 try: u = json.loads(body).get("usage") or {}
                 except ValueError: pass
@@ -80,6 +91,12 @@ class H(http.server.BaseHTTPRequestHandler):
                 got = 0.0 if path != "/v1/messages" or (status and status >= 400) else cost(m, u) if ended and u else worst
                 spent += got; s = spent
             log(path=path, model=m, status=status, seconds=round(time.time() - t0, 1), started=round(t0, 2), usd=round(got, 5), spent=round(s, 5), complete=ended, usage=u)
+    def early(self):
+        with self.gate:
+            if self.started: return
+            self.started = True; log(early_start=True)
+            self.send_response(200); self.send_header("content-type", "text/event-stream"); self.send_header("connection", "close"); self.end_headers()
+            self.wfile.write(b'event: ping\ndata: {"type": "ping"}\n\n'); self.wfile.flush()
     def mock(self, q, worst):
         """A pretend model for free rehearsals: runs the shell command in GG_MOCK once, then stops."""
         global held
