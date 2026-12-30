@@ -3,7 +3,7 @@
 #   night.sh build | check | starktest | practice | run <l2> <night> | night <1-5>
 # KEYFILE and KEYNAME say where the API key is (KEYNAME defaults to ANTHROPIC_API_KEY). It's piped into the virtual computer and never written there.
 set -uo pipefail
-cd "$(dirname "$0")"; : "${KEYFILE:?say where the API key is}"; KEYNAME=${KEYNAME:-ANTHROPIC_API_KEY}; RES="${RESULTS:-$HOME/axbeat-test-eth-results}"; mkdir -p "$RES"; CAP=25
+cd "$(dirname "$0")"; : "${KEYFILE:?say where the API key is}"; KEYNAME=${KEYNAME:-ANTHROPIC_API_KEY}; RES="${RESULTS:-$HOME/axbeat-test-eth-results}"; mkdir -p "$RES"; CAP=27
 BASE=testeth-clean; VM=testeth-run
 key() { sed -n "s/^\(export \)\{0,1\}$KEYNAME=//p" "$KEYFILE" | head -1 | tr -d "\"' \r"; }
 gone() { limactl stop -f "$VM" >/dev/null 2>&1; limactl delete -f "$VM" >/dev/null 2>&1; }
