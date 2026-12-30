@@ -1,0 +1,4 @@
+jobs/
+task/environment/tools/
+__pycache__/
+.venv/

@@ -1,0 +1,76 @@
+{
+ "settings": {
+  "context_management": {
+   "edits": [
+    {
+     "type": "clear_thinking_20251015",
+     "keep": "all"
+    }
+   ]
+  },
+  "max_tokens": 32000,
+  "model": "claude-sonnet-5-5",
+  "output_config": {
+   "effort": "medium"
+  },
+  "thinking": {
+   "type": "adaptive",
+   "display": "updates"
+  }
+ },
+ "text": {
+  "system 0": [
+   70,
+   "64eca6e8b6e55a97"
+  ],
+  "system 1": [
+   62,
+   "0d7062851dd7bd7e"
+  ],
+  "system 2": [
+   6538,
+   "66d5c0eaee99e870"
+  ],
+  "message 0.0": [
+   582,
+   "45527cb24a22d8a9"
+  ],
+  "message 0.1": [
+   73,
+   "7a10e51834983a28"
+  ],
+  "message 1.0": [
+   928,
+   "083629decc8d63f0"
+  ],
+  "tool Bash": [
+   4098,
+   "24f7a0fea38a2c2c"
+  ],
+  "tool Edit": [
+   1006,
+   "786188a2a8fae13b"
+  ],
+  "tool Glob": [
+   768,
+   "1f55a8ead0e2e632"
+  ],
+  "tool Grep": [
+   3479,
+   "9c67cb178e2c6b37"
+  ],
+  "tool Read": [
+   2090,
+   "ef95815a8b559ab9"
+  ],
+  "tool DeferredToolPlaceholder": [
+   214,
+   "c1b7a0ad4cfef06c"
+  ],
+  "tool Write": [
+   663,
+   "8c510431918d1574"
+  ]
+ },
+ "tokens": null
+}

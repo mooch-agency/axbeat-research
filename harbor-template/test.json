@@ -1,0 +1,11 @@
+{
+ "name": "example",
+ "models": ["claude-sonnet-5-5"],
+ "runs": 1,
+ "effort": "medium",
+ "tools": "Bash,Read,Edit,Write,Grep,Glob",
+ "harbor": "0.32.0",
+ "claude_code": "2.1.354",
+ "usd_per_run": 0.5,
+ "usd_total": 0.6
+}

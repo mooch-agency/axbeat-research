@@ -1,0 +1,21 @@
+schema_version = "1.4"
+artifacts = ["/home/agent/work/answer.txt"]
+
+[task]
+name = "axbeat/example"
+description = "A tiny example. Replace it with the real task."
+
+[agent]
+timeout_sec = 300
+user = "agent"
+
+[environment]
+network_mode = "no-network"
+workdir = "/home/agent/work"
+
+[verifier]
+timeout_sec = 120
+environment_mode = "separate"
+
+[verifier.environment]
+network_mode = "no-network"

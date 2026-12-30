@@ -1,0 +1,17 @@
+# The proxy holds the real API key, the spending caps and the first-request check. The agent's container never sees the key.
+services:
+  main:
+    depends_on:
+      proxy: { condition: service_healthy }
+  proxy:
+    build: { context: ./proxy }
+    networks: [default]
+    volumes:
+      - ${KEY_FILE:-/dev/null}:/run/key:ro
+      - ${SPEND_DIR:?run this through check.py or run.py}:/spend
+      - ${KNOWN_DIR:?run this through check.py or run.py}:/known:ro
+    environment: { MODEL: "${MODEL:?}", USD_PER_RUN: "${USD_PER_RUN:-0}", USD_TOTAL: "${USD_TOTAL:-0}", FAKE: "${FAKE:-}", CHECK: "${CHECK:-}", EARLY: "${EARLY:-}" }
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import socket; socket.create_connection(('127.0.0.1', 8899), 2)"]
+      interval: 1s
+      retries: 30

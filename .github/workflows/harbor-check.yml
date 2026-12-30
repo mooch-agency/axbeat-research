@@ -1,0 +1,37 @@
+# The Harbor template's check, with its one cheap paid run. Starts only when harbor-template/go.txt changes, never twice for the same name.
+name: harbor-check
+on:
+  push:
+    branches: [moochbot/project-thread-0knavq]
+    paths: ["harbor-template/go.txt"]
+permissions: { contents: write }
+concurrency: { group: harbor-check, cancel-in-progress: false }
+defaults: { run: { working-directory: harbor-template } }
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.ref_name }}", persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: |
+          name="$(tr -d '[:space:]' < go.txt)"; [[ "$name" =~ ^check-[0-9]+$ ]] || exit 1
+          [ ! -e "checks/$name.txt" ] || exit 1; [ "$GITHUB_RUN_ATTEMPT" = 1 ] || exit 1
+          echo "NAME=$name" >> "$GITHUB_ENV"; ./prepare.sh
+      - name: Check
+        env: { K: "${{ secrets.ANTHROPIC_API_KEY }}" }
+        run: |
+          umask 077; printf %s "$K" > "$RUNNER_TEMP/key"; unset K; umask 022; mkdir -p checks
+          KEY_FILE="$RUNNER_TEMP/key" ./check.py --paid 2>&1 | tee "checks/$NAME.txt" && ok=1 || ok=0
+          rm -f "$RUNNER_TEMP/key"; echo "OK=$ok" >> "$GITHUB_ENV"
+      - name: Save
+        env: { TOKEN: "${{ github.token }}" }
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add checks known-good; git commit -qm "Harbor template: $NAME"
+          git push -q "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" "HEAD:$GITHUB_REF_NAME"
+          [ "$OK" = 1 ]
