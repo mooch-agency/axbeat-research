@@ -69,6 +69,7 @@ class H(http.server.BaseHTTPRequestHandler):
             with lock:
                 over = not FAKE and (spent + held + worst > CAP or BEFORE + spent + held + worst > TOTAL)
                 if not over: held += worst
+                elif mine: first = None   # refused before it was sent, so the next one is checked instead
             if over: return self.refuse(400, "this run's cost limit is reached", spent=round(spent, 4), cost_limit=True)
         t0 = time.time(); u = {}; status = None; ended = False; log(asked=path, model=m, turn=len(q.get("messages") or []))
         try:

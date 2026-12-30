@@ -7,7 +7,7 @@ Copy this folder to start a new agent test in [Harbor](https://github.com/harbor
 3. **Install:** `./prepare.sh`. It needs Docker, Node and Python 3.12.
 4. **Check, free:** `./check.py`.
 5. **Check, paid:** `KEY_FILE=<file with the API key> ./check.py --paid`. One real run, for one model at a time. Repeat until every model has a token count in `known-good/`, and do it again before each new batch of runs. The first count for a model has nothing to be compared with, so read it.
-6. **Run:** `KEY_FILE=... ./run.py`. A model that hasn't passed step 5 is refused.
+6. **Run:** `KEY_FILE=... ./run.py`. A model with no token count is refused.
 
 ## What the check stops
 
