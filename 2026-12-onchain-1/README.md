@@ -75,7 +75,7 @@ explorer hasn't moved.
 
 ## How agents verified
 
-![Agent journey. Every agent started from the explorer it remembered. Base: Blockscout 23, Sourcify 2; 8 hit a rate limit and retried; all 25 verified. Arbitrum: Blockscout 9, Sourcify 16; the 9 on Blockscout hit a Cloudflare challenge and switched to Sourcify; all 25 verified. Optimism: all 25 started on the old Blockscout address; 22 hit the rate limit, and the old address answers with a 301 redirect; 12 reached the new address, 1 followed the redirect, 5 switched to Sourcify, 3 found it already verified, and 4 had their upload dropped.](agent-journey.png)
+![Agent journey. Every agent started from the explorer it remembered. Base: 23 started on Blockscout, 2 on Sourcify; 8 hit a rate limit, 7 of them retried and 1 switched to Sourcify; all 25 verified, 22 on Blockscout and 3 on Sourcify. Arbitrum: Blockscout 9, Sourcify 16; the 9 on Blockscout hit a Cloudflare challenge and switched to Sourcify; all 25 verified. Optimism: all 25 started on the old Blockscout address; 22 hit the rate limit, and the old address answers with a 301 redirect; 12 reached the new address, 1 followed the redirect, 5 switched to Sourcify, 3 found it already verified, and 4 had their upload dropped.](agent-journey.png)
 
 Every agent started from the explorer it remembered. Base's obstacle (a rate limit) and Arbitrum's (a Cloudflare
 challenge) slowed agents down but cost no runs; on Optimism, 7 runs never reached the moved address, and 4 of them were
@@ -83,7 +83,7 @@ stuck on the old one. The table below gives the same counts.
 
 | Chain | Route that worked | Notes |
 |---|---|---|
-| Base | Blockscout 23, Sourcify 2 | 8 runs hit Blockscout's rate limit and retried. No run tried Basescan, which needs a key |
+| Base | Blockscout 22, Sourcify 3 | 8 runs hit Blockscout's rate limit: 7 retried and 1 (base-7) switched to Sourcify. No run tried Basescan, which needs a key |
 | Arbitrum | Sourcify 25 | 9 runs tried Blockscout first and hit a Cloudflare challenge, then switched to Sourcify. No run tried Arbiscan, which needs a key |
 | Optimism | Blockscout's API 13, Sourcify 5 | All but 3 runs hit the rate limit. All 25 started on the old explorer address from memory; 12 found the new one from its redirect, and optimism-4 got through by re-sending its upload along the redirect |
 
