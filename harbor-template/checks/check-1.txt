@@ -1,0 +1,10 @@
+ok    versions, labels and spending caps
+ok    claude-sonnet-5-5: Harbor tells it exactly what plain Claude Code does
+ok    a reply that takes 25 seconds is asked for once
+ok    a crashed run is left out and listed
+paid-job: 1 counted, 0 left out, 1 expected
+  reward: 1 on average over 1
+ok    claude-sonnet-5-5: one real run, first request 7484 tokens (known good: none yet, so read this number before trusting it), $0.022
+ok    claude-sonnet-5-5: the run finished and was graded
+
+ready (logs in /tmp/harbor-check-249a_n8t)
