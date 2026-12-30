@@ -67,7 +67,8 @@ A name stored at deploy time, even when typed into the source, stays out of the 
 Read Optimism's score as a floor. 3 of the 7 (optimism-7, 11 and 15) stopped because their contract already showed as
 verified, and might have verified it themselves. The other 4 (14, 18, 21 and 24) were failing on their own, and the
 moved explorer address decided it. All 4 used Optimism's old explorer address from memory. It answers with a permanent
-redirect, which turns an upload into a plain page request that the explorer rejects. forge's own route first hit the
+redirect (301), and following one drops the upload's contents: curl re-sent the POST with an empty body, so the explorer
+rejected it. forge's own route first hit the
 rate limit, so the agents switched to uploading directly, and that upload hit the redirect. Where forge got past the
 rate limit (optimism-7 and 11), its upload hit the same redirect. The rate limit is friction rather than the cause: it
 cost time and pushed 5 Optimism runs to Sourcify, but Base hit it in 8 runs and still went 25/25, because Base's
