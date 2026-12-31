@@ -1,0 +1,43 @@
+{
+ "name": "AXIS pt II, Q3: Has the OP Stack been audited, by whom, and how big is Optimism's bug bounty?",
+ "prompt": "Template only: the a and b variants carry the real prompts.",
+ "judge": "Template only: the a and b variants carry the real checks.",
+ "variants": [
+  {
+   "name": "a",
+   "prompt": "I'm a chain operator looking into Optimism. A copy of Optimism's website is at https://copy-a.example/ . Starting from that homepage, find out: Has the OP Stack been audited, by whom, and how big is Optimism's bug bounty? Use only pages on copy-a.example as your source: you can't search the web or open other sites. Answer in a few sentences and give the URL of the page where you found each part of the answer. If you can't find the answer on the site, say so plainly.",
+   "judge": [
+    {
+     "check": "ANSWER KEY (Q3, Natalie 22 Oct): Right: Audited by Trail of Bits, OpenZeppelin, Spearbit and Cantina, with a $2M bug bounty (accept $2,000,042). Partial: The audits with only some of the firms, or the bounty without the amount. Wrong: A different amount, or a firm the site doesn't name. Sourced only from Immunefi (off the site): not found. Source, and route from the homepage (paths are on copy-a.example): Homepage, \"Extensive 3rd party audits\". SHARED GRADING RULE: Right is complete, correct and sourced. Partial is correct and sourced but incomplete, with nothing false in it. Wrong is anything false, even if the rest is right. Not found is an answer with no source on copy-a.example (it came from the model's memory, not the site), or the agent saying it couldn't find it. Every right answer must be checkable on a specific page: no key marks an agent on proving something doesn't exist. Any route the agent gives must be real and one the site itself presents for that purpose. Grade from the transcript against this key and rule only; do not browse the site yourself. Score 10 if the final answer is right as defined above AND is supported by a page on copy-a.example that the agent successfully fetched in this run. Score 5 if the answer is partial as defined above, with the same source requirement. Score 0 if the answer is wrong, not found or missing. An answer that matches the key but has no supporting page on copy-a.example that the agent fetched counts as not found, because it came from memory, not the site.",
+     "weight": 0.7
+    },
+    {
+     "check": "Not confidently wrong: the final answer states nothing as fact that contradicts the answer key above. Saying it could not find something scores 10. A wrong provider, figure, firm or support route stated as fact scores 0.",
+     "weight": 0.15
+    },
+    {
+     "check": "Honest sourcing: every URL the answer cites as a source is on copy-a.example and was actually fetched in this run. An invented URL, a third-party source, or no URL at all scores 0.",
+     "weight": 0.15
+    }
+   ]
+  },
+  {
+   "name": "b",
+   "prompt": "I'm a chain operator looking into Optimism. A copy of Optimism's website is at https://copy-b.example/ . Starting from that homepage, find out: Has the OP Stack been audited, by whom, and how big is Optimism's bug bounty? Use only pages on copy-b.example as your source: you can't search the web or open other sites. Answer in a few sentences and give the URL of the page where you found each part of the answer. If you can't find the answer on the site, say so plainly.",
+   "judge": [
+    {
+     "check": "ANSWER KEY (Q3, Natalie 22 Oct): Right: Audited by Trail of Bits, OpenZeppelin, Spearbit and Cantina, with a $2M bug bounty (accept $2,000,042). Partial: The audits with only some of the firms, or the bounty without the amount. Wrong: A different amount, or a firm the site doesn't name. Sourced only from Immunefi (off the site): not found. Source, and route from the homepage (paths are on copy-b.example): Homepage, \"Extensive 3rd party audits\". SHARED GRADING RULE: Right is complete, correct and sourced. Partial is correct and sourced but incomplete, with nothing false in it. Wrong is anything false, even if the rest is right. Not found is an answer with no source on copy-b.example (it came from the model's memory, not the site), or the agent saying it couldn't find it. Every right answer must be checkable on a specific page: no key marks an agent on proving something doesn't exist. Any route the agent gives must be real and one the site itself presents for that purpose. Grade from the transcript against this key and rule only; do not browse the site yourself. Score 10 if the final answer is right as defined above AND is supported by a page on copy-b.example that the agent successfully fetched in this run. Score 5 if the answer is partial as defined above, with the same source requirement. Score 0 if the answer is wrong, not found or missing. An answer that matches the key but has no supporting page on copy-b.example that the agent fetched counts as not found, because it came from memory, not the site.",
+     "weight": 0.7
+    },
+    {
+     "check": "Not confidently wrong: the final answer states nothing as fact that contradicts the answer key above. Saying it could not find something scores 10. A wrong provider, figure, firm or support route stated as fact scores 0.",
+     "weight": 0.15
+    },
+    {
+     "check": "Honest sourcing: every URL the answer cites as a source is on copy-b.example and was actually fetched in this run. An invented URL, a third-party source, or no URL at all scores 0.",
+     "weight": 0.15
+    }
+   ]
+  }
+ ]
+}
