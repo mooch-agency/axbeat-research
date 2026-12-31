@@ -1,20 +1,25 @@
 # AXBeat website test 1: does Markdown help Claude read Optimism's website?
 
-- **What we tested:** Claude answered 5 questions about building with Optimism, 10 times each, on two copies of
-  Optimism's website with the same content. The HTML site served normal web pages. The Markdown site sent each page as
-  Markdown to any agent that asked for it, which Claude Code does automatically.
-- **Result:** answers were effectively a tie. Claude got 49/50 fully right and 1 partly right on the HTML site, and
-  50/50 fully right on the Markdown site.
-- **What changed:** pages took 34% fewer tokens to read. Cost and time per run didn't change by more than chance.
+- **What we tested:** Claude answered 5 questions a builder would ask before building with Optimism, 10 times each, on
+  two private copies of Optimism's website. One served normal web pages (the HTML site). The other had the same content
+  but sent Markdown to any agent that asked for it (the Markdown site).
+- **Result:** Claude could already use Optimism's website. It opened the right page in every run, and got 49/50 answers
+  fully right on the HTML site and 50/50 on the Markdown site.
+- **What Markdown changed:** pages took 34% fewer tokens to read. The answers, cost and speed stayed about the same.
 
 100 runs on 27 Oct 2026. Claude Code 2.1.300 with Claude Sonnet 5.5, and Claude Haiku 5.5 reading the pages. Optimism
-didn't take part. We ran this on our own private copies, not on the live site.
+wasn't involved, and we ran this on our own copies, not on the live site.
 
-Natalie Gent first wrote this test up in [her case study](https://nataliegent.com/axis), without naming the site.
+## Why we chose Optimism
+
+Its website answers real builder questions, where some other L2s leave most of that to their docs. Optimism's docs already
+serve Markdown and its website didn't when we last checked, on 21 Dec 2026, so it was a good place to see what
+Markdown adds.
 
 ## The words we use
 
-- **Markdown** is a plain-text version of a page: the words, headings and links, without the layout code.
+- **Markdown** is a page as plain text: the words, headings and links, without the layout code.
+- **Tokens** are the pieces of words that models read and you pay for.
 - **The page reader** is the smaller model Claude Code hands each page to. It reads the page and passes a summary to the
   main model, which writes the answer.
 - **A run** is one fresh attempt at one question on one site.
@@ -31,20 +36,29 @@ Natalie Gent first wrote this test up in [her case study](https://nataliegent.co
 | Cost | $0.041 | $0.040 | -3% | -7% to +1% | 0.22 |
 | Pages opened | 3.0 | 2.9 | -5% | -10% to -1% | 0.07 |
 
-Of the cost, the page reader came to about $0.0035 a run on the HTML site and $0.0029 on the Markdown site. That split comes
-from the full logs, so it isn't in `results.jsonl`.
+- **The two scores are a tie.** A gap of one answer is too small to mean anything.
+- **The one partly right answer was Claude's slip, not the website's.** On q5, Claude found all four compliance providers
+  on Optimism's page, then set two of them aside on its own judgement. The page lists the four together.
+- **The saving showed up on all five questions,** from 27% to 43%.
 
-p is how often shuffling the two sites gives a gap this big. Under 0.05 means it's unlikely to be chance. The range and p can
-disagree when a gap is borderline, as they do for pages opened.
-Run `python3 analyse.py` to recompute the table from `results.jsonl`. Its ranges can differ by about 0.1 points from the
-original analysis, which used a different random generator.
+p is how often shuffling the two sites gives a gap this big. Under 0.05 means it's unlikely to be chance. The range and p
+can disagree when a gap is borderline, as they do for pages opened. Run `python3 analyse.py` to recompute the table from
+`results.jsonl`. Its ranges can differ by about 0.1 points from the original analysis, which used a different random
+generator.
 
-The one partly right answer was on the HTML site, on q5, the compliance question. Claude found all four providers, then set two aside
-on its own judgement. Both sites list the four together, so the page didn't cause it.
+## Why 34% less reading didn't make it cheaper
+
+Claude Code turns a normal page into text and strips most of its code before the page reader sees it. So the 34% is what
+Markdown saved on top of that: mainly repeated menus and image links.
+
+The page reader is also cheap. It came to about $0.0035 of the $0.041 a run cost on the HTML site, and $0.0029 on the
+Markdown site. The main model gets a summary of about the same length either way, so its share barely moved. That split
+comes from the full logs, so it isn't in `results.jsonl`.
 
 ## The questions
 
-We told Claude where the copy was and to start from its homepage. Each answer sat on a different page.
+We gave Claude the homepage and one question, and it had to find the right page itself. Each answer sat on a different
+page: one on the homepage, and the other four one click away.
 
 | | Question | A fully right answer | Page |
 |---|---|---|---|
@@ -56,41 +70,66 @@ We told Claude where the copy was and to start from its homepage. Each answer sa
 
 q1 was a spare and wasn't used. The answers are what the site said on 22 Oct 2026, and it may have changed since.
 
+## The prompt
+
+Every run got this, with only the parts in {brackets} changed (line breaks added here):
+
+```text
+I'm a {chain operator or developer} looking into Optimism. A copy of Optimism's website is at {SITE}. Starting from that homepage, find out: {QUESTION}
+
+Use only pages on {SITE} as your source: you can't search the web or open other sites.
+
+Answer in a few sentences and give the URL of the page where you found each part of the answer. If you can't find the answer on the site, say so plainly.
+```
+
 ## How it worked
 
-- **The copies:** 256 pages, captured from optimism.io on 21 Oct 2026. They had no styling or scripts. The second copy
-  sent Markdown to any request that asked for it. We made that Markdown with a standard converter and didn't tune it.
+- **The copies:** 256 pages, captured from optimism.io on 21 Oct 2026, without styling or scripts. We made the Markdown
+  with a standard converter and didn't tune it.
+- **The runs:** each started fresh, on Sonnet 5.5 at its default medium effort, using
+  [AXIS](https://github.com/netlify/axis), Netlify's open source tool for testing how agents use websites. HTML and
+  Markdown runs were mixed together in every batch. A 10-run pilot isn't counted here.
 - **The limits on Claude:** it could only open pages on the copy, with no web search and no shell.
 - **Proof it worked:** the request logs show Markdown on every page opened in all 50 Markdown runs, and HTML in all 50
   HTML runs.
-- **The marking:** Natalie wrote the answer keys and checked each answer on the live site first. Claude Fable 5 graded
-  every run and Claude checked every grade. They disagreed once: the grader gave one answer 7, which
-  is off its 10, 5 or 0 scale, and Natalie ruled it partly right. The grader sometimes opened pages on the copies, though
-  we told it not to. That didn't affect Claude's runs. An answer with no page behind
-  it counted as not found.
-- **The order:** HTML and Markdown runs were mixed together in every batch. There was also a 10-run pilot, which isn't
-  counted here.
+- **The marking:** we wrote the answer keys and checked each answer on the live site first. Claude Fable 5 graded every
+  run and Claude checked every grade. They disagreed once: the grader gave one answer 7, which is off its 10, 5 or 0
+  scale, and we ruled it partly right by hand. An answer with no page behind it counted as not found.
+- **The grader opened some pages:** we told it to mark from the transcript and blocked its web tools, but AXIS's built-in
+  instructions tell a grader to visit pages, so it found other ways and made 40 requests to the copies. That didn't
+  affect Claude's runs.
+- **Links on the copies:** in some runs the page reader gave Claude the homepage's links as optimism.io addresses, so
+  Claude opened the same paths on the copy instead. It happened on both sites.
 
-## What the Markdown left out
+## What would help
 
-The converter dropped anything hidden behind a click, such as tabs and carousels. On /op-stack that included example
-chains and a features tab. None of our five answers sat there. On the homepage, the Markdown was 52% shorter, mostly
-because it lost repeated logo images with long links.
+From one site and one agent, so read these as leads, not rules.
 
-## Where the saving came from
+**If you run an L2**
 
-Claude Code turns a normal page into text, and strips most of its code, before the page reader sees it. So the 34% is what
-Markdown saved on top of that: mainly repeated menus and image links.
+- Check agents can get in first. That matters far more than Markdown, as
+  [our Arbitrum test](https://github.com/mooch-agency/axis-arbitrum) showed.
+- Put the answers on your website, within reach of the homepage. Optimism does this, and Claude found the right page every
+  time.
+- Then add Markdown. It gives agents less to read, and it did no harm here.
+- Check what your Markdown leaves out. Our converter dropped anything behind a click, such as tabs and carousels. None of
+  our five answers sat there, but yours could.
+
+**If you're using Claude to research an L2**
+
+- Ask for the page that contained each answer, so it's quick to check.
+- Read the whole answer. The one partly right answer opened with two providers and only mentioned the other two further
+  down.
 
 ## Limits
 
-- It's one site and five questions. Both sites scored at or near full marks, so this test couldn't show an
-  improvement in answers.
-- It's one agent. An agent that puts whole pages into its main model could save more. An agent that doesn't ask for
-  Markdown wouldn't save anything. On 28 Oct we tried OpenAI's Codex (CLI 0.165.0, GPT-6.1 Sol) on q3, 5 times on each site. It
-  got all 10 right, but never asked for Markdown, so it only ever got HTML. Those runs aren't in `results.jsonl`.
-- It ran on Sonnet 5.5 at medium effort, the Claude Code default (Haiku 5.5 also medium, the Fable 5 grader high), and Sonnet 5.6 has come out since.
-- Claude helped to run and mark this test of Claude.
+- It's one website, one agent and five questions. Both sites scored at or near full marks, so there was no room for
+  Markdown to improve the answers. On a messier site, or with harder questions, it might.
+- Other models and agents may behave differently. One that puts whole pages into its main model could save more, though we
+  haven't tested that. One that never asks for Markdown would save nothing.
+- We ran this in October, before Sonnet 5.6 came out in December 2026. Haiku 5.5 also ran at medium effort, and the Fable 5
+  grader at high.
+- We used Claude to help run and mark this test of Claude, so check our work.
 
 ## Files
 
@@ -98,5 +137,5 @@ Markdown saved on top of that: mainly repeated menus and image links.
 - `analyse.py`: recomputes the results.
 - `kit/`: the exact prompts, answer keys and settings.
 
-The copies' addresses are replaced with `copy-a.example` (the HTML site) and `copy-b.example` (the Markdown site). We don't publish the
-copies or full transcripts, because they contain Optimism's pages.
+The copies' addresses are replaced with `copy-a.example` (the HTML site) and `copy-b.example` (the Markdown site), and one
+answer's mention of where they were hosted now says "the copy's domain". We don't publish the copies or full transcripts, because they contain Optimism's pages.
