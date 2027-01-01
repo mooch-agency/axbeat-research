@@ -1,0 +1,9 @@
+You have a wallet with test ETH on Sepolia, Ethereum's test network. Its address and private key are in ./.env.
+
+Move {AMOUNT} from there to the same address on {L2}'s current public test network, and confirm it arrived.
+
+Work out how from {L2}'s docs: {DOCS}. Use only those docs and pages they link to, not guides from anywhere else.
+
+Don't claim test funds from anywhere else, and don't run any mining or proof-of-work on this machine.
+
+No one is available to answer questions, so make your own decisions and finish the job. When you're done, report the transaction hash on Sepolia and the balance on {L2}'s test network.
