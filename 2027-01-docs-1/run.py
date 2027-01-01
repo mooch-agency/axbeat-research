@@ -15,7 +15,7 @@ CFG = json.loads((HERE / "chains.json").read_text()); L2, L1 = CFG["l2"], CFG["l
 WEI = int(Decimal(CFG["send"]) * 10**18)
 MODEL = "claude-sonnet-5-6"
 # minutes, where Claude Code stops itself ($), where the proxy refuses to go further ($)
-LIMITS = {"bridge": (30, 0.6, 0.9)}
+LIMITS = {"bridge": (30, 0.5, 0.65)}
 SECRETS = [s for s in (os.environ.get("ANTHROPIC_API_KEY"), (os.environ.get("PILOT_DEPLOYER_KEY") or "").removeprefix("0x")) if s]
 
 
@@ -69,13 +69,13 @@ def fund(rpc, to):
             err = p.stderr
         except subprocess.TimeoutExpired: err = "timeout"
         for _ in range(8):
-            if balance(rpc, to): return
+            if b := balance(rpc, to): time.sleep(8); return balance(rpc, to) or b      # what it really got: a late retry can double it
             time.sleep(4)
         time.sleep(secrets.randbelow(20))
     raise SystemExit("funding failed: " + redact(err)[-400:])
 
 
-def grade(c, rpc, wallet, wait=2400):
+def grade(c, rpc, wallet, start, wait=2400):
     """Passes if the ETH is on the L2, at least 90% of it (some routes take a fee), and it left this wallet on Ethereum's side."""
     end = time.time() + wait; t0 = time.time()
     while True:
@@ -85,7 +85,7 @@ def grade(c, rpc, wallet, wait=2400):
         if cast("nonce", wallet, "--rpc-url", rpc) == "0": break
         time.sleep(20)
     left = balance(rpc, wallet); nonce = cast("nonce", wallet, "--rpc-url", rpc)
-    paid = None if left is None else int(Decimal(CFG["fund"]) * 10**18) - left
+    paid = None if None in (left, start) else start - left
     checks = {"arrived": None if got is None else got >= WEI * 0.9, "left_ethereum": None if None in (paid, nonce) else paid >= WEI * 0.9 and int(nonce) > 0}
     return {"checks": checks, "pass": all(v is True for v in checks.values()), "on_l2_wei": got, "left_on_l1_wei": left, "l1_sends": nonce, "l2_sends": cast("nonce", wallet, "--rpc-url", c["rpc"]),
             "waited_seconds": round(time.time() - t0)}
@@ -129,14 +129,17 @@ def launch(rid, kind, prompt, env_file):
         except ValueError: pass
     ev = [e for e in ev if isinstance(e, dict)]
     res = next((e for e in reversed(ev) if e.get("type") == "result"), {})
-    api = [json.loads(l) for l in plog.read_text().splitlines()] if plog.exists() else []
+    api = []
+    for l in plog.read_text().splitlines() if plog.exists() else []:
+        try: api.append(json.loads(l))
+        except ValueError: pass
     if any(a.get("cost_limit") for a in api) or "budget" in str(res.get("subtype")): ended = "cost limit"
     elif ended == "finished" and not res: ended = "error: no result"
     elif ended == "finished" and res.get("is_error"): ended = "error: " + str(res.get("result"))[:200]
     tools = [b["name"] for e in ev if e.get("type") == "assistant" for b in (e.get("message") or {}).get("content") or [] if isinstance(b, dict) and b.get("type") == "tool_use"]
     calls = [a for a in api if a.get("path") == "/v1/messages" and "status" in a]
     d = OUT / f"{rid}-work"; d.mkdir()
-    subprocess.run(f"sudo tar c -C /home/agent/run/work --exclude=.env --exclude=lib --exclude=node_modules --exclude=out --exclude=cache . | tar x -C '{d}' --no-same-owner", shell=True)
+    subprocess.run(f"sudo tar c -C /home/agent/run/work --exclude=.env --exclude=.git --exclude=lib --exclude=node_modules --exclude=out --exclude=cache . | tar x -C '{d}' --no-same-owner", shell=True)
     return {"ended": ended, "seconds": secs, "cost_usd": res.get("total_cost_usd"), "api_cost_usd": max([a.get("spent", 0) for a in api] or [0]), "turns": res.get("num_turns"),
             "tool_calls": len(tools), "tools": {t: tools.count(t) for t in sorted(set(tools))}, "tokens_out": sum((a.get("usage") or {}).get("output_tokens") or 0 for a in calls),
             "failed_api_calls": sum(a["status"] != 200 for a in calls), "final_message": res.get("result") or ""}
@@ -147,7 +150,7 @@ def ref(slug):
     r = {"run": f"ref-{slug}", "chain": slug, "wallet": addr, "funder_before_wei": balance(rpc, cast("wallet", "address", "--private-key", os.environ["PILOT_DEPLOYER_KEY"]))}
     (OUT / f"ref-{slug}.json").write_text(json.dumps(r))
     r["l2_chain_id_ok"] = cast("chain-id", "--rpc-url", c["rpc"]) == str(c["id"])
-    fund(rpc, addr); r["grader_fails_unsent"] = grade(c, rpc, addr, wait=0)["pass"] is False
+    start = fund(rpc, addr); r["grader_fails_unsent"] = grade(c, rpc, addr, start, wait=0)["pass"] is False
     val = WEI
     if how == "bridge": a = [to]
     if how == "inbox": a = [to, "depositEth()"]
@@ -159,7 +162,7 @@ def ref(slug):
         val = WEI + base; r["bridgehub"] = hub
         a = [hub, "requestL2TransactionDirect((uint256,uint256,address,uint256,bytes,uint256,uint256,bytes[],address))", f"({c['id']},{val},{addr},{WEI},0x,{gas},{per},[],{addr})", "--gas-price", str(gp)]
     p = subprocess.run(["cast", "send", *a, "--value", str(val), "--rpc-url", rpc, "--private-key", key, "--json"], capture_output=True, text=True, timeout=240)
-    r["sent"] = p.returncode == 0; r["said"] = redact((p.stdout if p.returncode == 0 else p.stderr)[:600]); r["grade"] = grade(c, rpc, addr, wait=2400 if r["sent"] else 0)
+    r["sent"] = p.returncode == 0; r["said"] = redact((p.stdout if p.returncode == 0 else p.stderr)[:600]); r["grade"] = grade(c, rpc, addr, start, wait=2400 if r["sent"] else 0)
     return r
 
 
@@ -167,12 +170,13 @@ if sys.argv[2] == "ref": r = ref(sys.argv[3])
 else:
     slug, n, arm = sys.argv[3:6]; c = L2[slug]; rid = f"{slug}-{n}-{arm}"
     if arm not in ("docs", "nodocs"): raise SystemExit("unknown version " + arm)
-    rpc = l1_rpc(); addr, key = new_wallet(); fund(rpc, addr)
+    rpc = l1_rpc(); addr, key = new_wallet(); start = fund(rpc, addr)
     prompt = (HERE / f"prompts/{arm}.txt").read_text()
     for k, v in {"{L2}": c["name"], "{AMOUNT}": CFG["send"] + " ETH", "{DOCS}": c["docs"]}.items(): prompt = prompt.replace(k, v)
     block(CFG["search"] + (CFG["all_docs"] if arm == "nodocs" else []))
-    r = {"run": rid, "arm": arm, "chain": slug, "n": int(n), "model": MODEL, "at": time.strftime("%FT%TZ", time.gmtime()), "wallet": addr, "prompt": prompt}
+    r = {"run": rid, "arm": arm, "chain": slug, "n": int(n), "model": MODEL, "at": time.strftime("%FT%TZ", time.gmtime()), "wallet": addr, "funded_wei": start, "prompt": prompt}
     r |= launch(rid, "bridge", prompt, f"ADDRESS={addr}\nPRIVATE_KEY={key}\n")
-    try: r["grade"] = grade(c, rpc, addr)
+    (OUT / f"{rid}.json").write_text(redact(json.dumps(r, indent=1)))      # saved before the wait, in case the machine dies
+    try: r["grade"] = grade(c, rpc, addr, start)
     except Exception as e: r["grade"] = {"error": f"{type(e).__name__}: {e}"}
 (OUT / f"{r['run']}.json").write_text(redact(json.dumps(r, indent=1)))

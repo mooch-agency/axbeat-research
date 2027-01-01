@@ -33,6 +33,7 @@ class H(http.server.BaseHTTPRequestHandler):
         except Exception: return self.refuse(400, "bad request")
         if not (m == MODEL or m.startswith("claude-haiku-5-5")) or q.get("fallbacks") or q.get("speed"): return self.refuse(403, "model not allowed", model=str(m)[:80])
         if path == "/v1/messages" and q.get("tools") and m == MODEL and not os.path.exists(FIRST): open(FIRST, "wb").write(raw)
+        if any(str(t.get("type", "")).startswith(("web_search", "web_fetch")) for t in q.get("tools") or []): return self.refuse(403, "no web search")
         worst = 0.0
         if path == "/v1/messages":
             i, o, _ = price(m); worst = (len(raw) / 3 * i * 0.25 + int(q.get("max_tokens") or 0) * o) / 1e6 + 0.02   # most of the prompt is read from cache
