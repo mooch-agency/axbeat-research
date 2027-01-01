@@ -258,6 +258,9 @@ def ref(slug):
     return r
 
 
+if sys.argv[2] == "read":
+    d = OUT / "docs"; d.mkdir(); p = subprocess.run(["bash", str(HERE / "read-docs.sh"), str(d), *sys.argv[3:]], capture_output=True, text=True, timeout=900)
+    (OUT / "read.txt").write_text(p.stdout + p.stderr); raise SystemExit
 if sys.argv[2] == "probe":
     w = new_wallet(); p = subprocess.run(["bash", str(HERE / "probe.sh"), w[0]], capture_output=True, text=True, timeout=600)
     (OUT / "probe.txt").write_text(redact(w[0] + "\n" + p.stdout + p.stderr)); raise SystemExit
