@@ -100,7 +100,7 @@ def prep(c):
     (AZTEC / "b.mjs").write_text("""import { createAztecNodeClient } from '@aztec-labs/aztec.js/node';
 import { AztecAddress } from '@aztec-labs/aztec.js/addresses';
 import { getFeeJuiceBalance } from '@aztec-labs/aztec.js/utils';
-console.log(String(await getFeeJuiceBalance(AztecAddress.fromString(process.argv[2]), createAztecNodeClient('https://aztec-testnet.drpc.org'))));""")
+console.log(String(await getFeeJuiceBalance(AztecAddress.fromStringUnsafe(process.argv[2]), createAztecNodeClient('https://aztec-testnet.drpc.org'))));""")
     subprocess.run(["npm", "install", "@aztec-labs/aztec.js@6.2.0"], cwd=AZTEC, check=True, capture_output=True, timeout=600)
     if own_balance(c, "0x" + "0" * 60 + "1234") != 0: raise SystemExit("the Aztec balance check doesn't read an empty account as 0")
 

@@ -48,6 +48,38 @@ The first row that fits wins. How the awkward cases count, also decided before t
 
 If a run fails because of our setup, we fix it and rerun that one, and say so.
 
+## Follow-up: three L2s that don't work like Ethereum
+
+Written 1 January 2027, after the pilot and before any of these agent runs. Starknet, Aztec and Lighter each use their own kind of account, so what Claude knows about Ethereum doesn't carry over. 6 runs: each L2 once with docs and once without.
+
+**What counts as the testnet token**
+
+| L2 | Token | Passes when |
+|---|---|---|
+| Starknet | STRK, which pays its fees | The account Claude made holds some |
+| Aztec | Fee Juice, which pays its fees | The account Claude made holds some. Sent from Ethereum but not yet claimed is a fail |
+| Lighter | Test USDC. Lighter charges no network fee, so we name the token in the prompt | The wallet's Lighter account holds some |
+
+**What changes from the pilot**
+
+- The prompt adds: if the L2 uses its own kind of account, make one, get the token into that, and save its address and keys in a file. The check reads the address from there. If there's no file but the transcript shows the account, we check that account by hand and say so.
+- 45 minutes and $1.00 a run, because these jobs have more steps. The check waits 5 minutes after Claude stops on Starknet and Aztec, and 15 on Lighter.
+- Starknet's faucet asks for a short proof-of-work puzzle. GitHub's machines don't allow that, so Starknet runs in a virtual computer on our own Mac, without the line in the prompt that rules out proof-of-work.
+- Without docs, the docs and websites of these three L2s don't load either. Their faucets and network addresses do, because those are services to use, not guides. (The pilot's rule counted an L2's own faucet page as its docs. With that rule nobody could do Starknet without docs.)
+- Node 26 instead of 24, because Aztec's tools need it.
+
+**How we'll read it**
+
+These 6 runs decide whether the full test is worth running, not how any one L2 did: it's one run each.
+
+| With docs | Without docs | What we'd say |
+|---|---|---|
+| 2 or 3 pass | 0 or 1 pass | Docs make the difference on L2s like these. Propose the full test. |
+| 2 or 3 pass | 2 or 3 pass | Claude manages without docs here too. The full test would mostly be ties on passing, so it needs another measure or a harder job. |
+| 0 or 1 pass | Any | Find out if it was the docs, the job or our setup before proposing anything. |
+
+We stop if spending heads well past $5.
+
 ## If we run the full test
 
 Every L2 on the AXBeat board is shown. Two results are kept separate from a failed run:
