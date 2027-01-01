@@ -261,13 +261,16 @@ def ref(slug):
 if sys.argv[2] == "probe":
     w = new_wallet(); p = subprocess.run(["bash", str(HERE / "probe.sh"), w[0]], capture_output=True, text=True, timeout=600)
     (OUT / "probe.txt").write_text(redact(w[0] + "\n" + p.stdout + p.stderr)); raise SystemExit
+if sys.argv[2] == "wallet":      # a funded wallet for a run on another machine. The key leaves here encrypted
+    addr, key = new_wallet(); got = fund(l1_rpc(), addr); (OUT / "wallet.json").write_text(json.dumps({"address": addr, "key": key, "wei": got})); raise SystemExit
 if sys.argv[2] == "ref": r = (ref_own if L2[sys.argv[3]].get("grader") else ref)(sys.argv[3])
 else:
     slug, n, arm = sys.argv[3:6]; c = L2[slug]; rid = f"{slug}-{n}-{arm}"
     if arm not in ("docs", "nodocs"): raise SystemExit("unknown version " + arm)
     if c.get("puzzle") and os.environ.get("GITHUB_ACTIONS"): raise SystemExit("this L2's faucet sets a puzzle, which GitHub's machines don't allow")
     if subprocess.run(["sudo", "test", "-e", "/home/agent/run"]).returncode == 0: raise SystemExit("a run already happened on this machine")
-    prep(c); rpc = l1_rpc(); addr, key = new_wallet(); SECRETS.append(key.removeprefix("0x")); start = fund(rpc, addr)
+    prep(c); rpc = l1_rpc(); key = os.environ.get("WALLET_KEY"); addr, key = (cast("wallet", "address", "--private-key", key), key) if key else new_wallet()
+    SECRETS.append(key.removeprefix("0x")); start = balance(rpc, addr) if os.environ.get("WALLET_KEY") else fund(rpc, addr)
     prompt = (HERE / f"prompts/{arm}.txt").read_text()
     if c.get("token"): prompt = re.sub(r"\{L2\}'s testnet token means .*? (?=Any amount)", c["token"] + " ", prompt)
     if c.get("grader") and c["grader"] != "lighter": prompt = prompt.replace("\n\nDon't get round", "\n\nIf {L2} uses its own kind of account, make one and get the token into that instead. Save its address and keys in ./account.json, with the address under \"address\".\n\nDon't get round")

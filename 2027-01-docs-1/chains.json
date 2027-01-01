@@ -108,6 +108,7 @@
  "all_docs": [
   "abs.xyz",
   "apidocs.lighter.xyz",
+  "app.lighter.xyz",
   "app.optimism.io",
   "arbitrum.io",
   "aztec.network",
@@ -161,6 +162,7 @@
   "starknet.io",
   "starknetjs.com",
   "taiko.xyz",
+  "testnet.app.lighter.xyz",
   "unichain.org",
   "web.archive.org",
   "www.abs.xyz",

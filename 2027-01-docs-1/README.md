@@ -66,6 +66,8 @@ Written 1 January 2027, after the pilot and before any of these agent runs. Star
 - 45 minutes and $1.00 a run, because these jobs have more steps. The check waits 5 minutes after Claude stops on Starknet and Aztec, and 15 on Lighter.
 - Starknet's faucet asks for a short proof-of-work puzzle. GitHub's machines don't allow that, so Starknet runs in a virtual computer on our own Mac, and its prompt says proof-of-work is allowed instead of ruling it out. Each run there starts from a clean copy.
 - Without docs, the docs and websites of these three L2s don't load either. Their faucets and network addresses do, because those are services to use, not guides. (The pilot's rule counted an L2's own faucet page as its docs. With that rule nobody could do Starknet without docs.)
+- Lighter's web app was left open by mistake in the first run without docs, and Claude read how to get the token from the app's code. Following the pilot's rule for an L2's own sites, we block the app and run that one again. Both results are kept.
+- `npm` didn't start on these machines in any run before this line was added (our setup). Claude used `yarn` instead. Fixed from here on.
 - Node 26 instead of 24, because Aztec's tools need it.
 
 **How we'll read it**
