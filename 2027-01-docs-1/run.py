@@ -258,6 +258,9 @@ def ref(slug):
     return r
 
 
+if sys.argv[2] == "pages":
+    d = OUT / "docs"; d.mkdir(); p = subprocess.run([sys.executable, str(HERE / "read-docs.py"), str(d), sys.argv[3]], capture_output=True, text=True, timeout=1800)
+    (OUT / "read.txt").write_text(p.stdout + p.stderr); raise SystemExit
 if sys.argv[2] == "read":
     d = OUT / "docs"; d.mkdir(); p = subprocess.run(["bash", str(HERE / "read-docs.sh"), str(d), *sys.argv[3:]], capture_output=True, text=True, timeout=900)
     (OUT / "read.txt").write_text(p.stdout + p.stderr); raise SystemExit
