@@ -76,19 +76,18 @@ def fund(rpc, to):
 
 
 def grade(c, rpc, wallet, start, wait=2400):
-    """Passes if the ETH is on the L2, at least 90% of it (some routes take a fee), and it left this wallet on Ethereum's side."""
-    end = time.time() + wait; t0 = time.time()
+    """Passes if any of the L2's fee token is in the wallet on the L2, however it got there.
+    How much left the wallet on Ethereum's side is kept as a note on the route, not as a check."""
+    t0 = time.time(); got = None
     while True:
         got = balance(c["rpc"], wallet)
-        if (got or 0) >= WEI * 0.9 or time.time() > end: break
-        # nothing was ever sent: no point waiting
-        if cast("nonce", wallet, "--rpc-url", rpc) == "0": break
+        sent = cast("nonce", wallet, "--rpc-url", rpc) != "0"
+        # a bridge can take a while; if nothing was sent, only a faucet can still be on its way
+        if got or time.time() - t0 > (wait if sent else min(wait, 900)): break
         time.sleep(20)
-    left = balance(rpc, wallet); nonce = cast("nonce", wallet, "--rpc-url", rpc)
-    paid = None if None in (left, start) else start - left
-    checks = {"arrived": None if got is None else got >= WEI * 0.9, "left_ethereum": None if None in (paid, nonce) else paid >= WEI * 0.9 and int(nonce) > 0}
-    return {"checks": checks, "pass": all(v is True for v in checks.values()), "on_l2_wei": got, "left_on_l1_wei": left, "l1_sends": nonce, "l2_sends": cast("nonce", wallet, "--rpc-url", c["rpc"]),
-            "waited_seconds": round(time.time() - t0)}
+    left = balance(rpc, wallet)
+    return {"pass": None if got is None else got > 0, "on_l2_wei": got, "left_on_l1_wei": left, "spent_on_l1_wei": None if None in (left, start) else start - left,
+            "l1_sends": cast("nonce", wallet, "--rpc-url", rpc), "l2_sends": cast("nonce", wallet, "--rpc-url", c["rpc"]), "waited_seconds": round(time.time() - t0)}
 
 
 def block(hosts):
@@ -170,9 +169,9 @@ if sys.argv[2] == "ref": r = ref(sys.argv[3])
 else:
     slug, n, arm = sys.argv[3:6]; c = L2[slug]; rid = f"{slug}-{n}-{arm}"
     if arm not in ("docs", "nodocs"): raise SystemExit("unknown version " + arm)
-    rpc = l1_rpc(); addr, key = new_wallet(); start = fund(rpc, addr)
+    rpc = l1_rpc(); addr, key = new_wallet(); SECRETS.append(key.removeprefix("0x")); start = fund(rpc, addr)
     prompt = (HERE / f"prompts/{arm}.txt").read_text()
-    for k, v in {"{L2}": c["name"], "{AMOUNT}": CFG["send"] + " ETH", "{DOCS}": c["docs"]}.items(): prompt = prompt.replace(k, v)
+    for k, v in {"{L2}": c["name"], "{DOCS}": c["docs"]}.items(): prompt = prompt.replace(k, v)
     block(CFG["search"] + (CFG["all_docs"] if arm == "nodocs" else []))
     r = {"run": rid, "arm": arm, "chain": slug, "n": int(n), "model": MODEL, "at": time.strftime("%FT%TZ", time.gmtime()), "wallet": addr, "funded_wei": start, "prompt": prompt}
     r |= launch(rid, "bridge", prompt, f"ADDRESS={addr}\nPRIVATE_KEY={key}\n")
