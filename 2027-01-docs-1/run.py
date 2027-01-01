@@ -15,7 +15,7 @@ CFG = json.loads((HERE / "chains.json").read_text()); L2, L1 = CFG["l2"], CFG["l
 WEI = int(Decimal(CFG["send"]) * 10**18)
 MODEL = "claude-sonnet-5-6"
 # minutes, where Claude Code stops itself ($), where the proxy refuses to go further ($)
-LIMITS = {"bridge": (30, 0.5, 0.65)}
+LIMITS = {"bridge": (30, 0.5, 1.5)}
 SECRETS = [s for s in (os.environ.get("ANTHROPIC_API_KEY"), (os.environ.get("PILOT_DEPLOYER_KEY") or "").removeprefix("0x")) if s]
 
 

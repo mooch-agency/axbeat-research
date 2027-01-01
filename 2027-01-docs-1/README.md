@@ -17,7 +17,7 @@ The testnet token is the one the L2's test network uses to pay fees. The wallet 
 - **L2s:** Base, Arbitrum, Optimism, Linea, ZKsync and Ink.
 - **With docs:** the prompt links the L2's docs, and says to use only those and pages they link to.
 - **Without docs:** the prompt says the docs aren't available. The docs and websites of 12 L2s, and the Internet Archive, don't load on that machine.
-- **Same in both:** Claude Sonnet 5.6 in Claude Code 2.1.354, medium effort, no web search tool, the main search engines blocked, 30 minutes, and a spending stop at about $0.45 a run.
+- **Same in both:** Claude Sonnet 5.6 in Claude Code 2.1.354, medium effort, no web search tool, the main search engines blocked, 30 minutes, and a spending stop at $0.50 a run. (In the first batch our own guard also turned away some pages when Claude opened five at once, so its limit was raised before the second batch. That run still finished.)
 
 Prompts: [with docs](prompts/docs.txt), [without docs](prompts/nodocs.txt).
 
