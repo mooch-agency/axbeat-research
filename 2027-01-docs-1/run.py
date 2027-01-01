@@ -165,6 +165,9 @@ def ref(slug):
     return r
 
 
+if sys.argv[2] == "probe":
+    w = new_wallet(); p = subprocess.run(["bash", str(HERE / "probe.sh"), w[0]], capture_output=True, text=True, timeout=600)
+    (OUT / "probe.txt").write_text(redact(w[0] + "\n" + p.stdout + p.stderr)); raise SystemExit
 if sys.argv[2] == "ref": r = ref(sys.argv[3])
 else:
     slug, n, arm = sys.argv[3:6]; c = L2[slug]; rid = f"{slug}-{n}-{arm}"
