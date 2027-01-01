@@ -87,7 +87,7 @@
    "grader": "lighter",
    "wait": 900,
    "api": "https://api.testnet.lighter.xyz",
-   "token": "Lighter's testnet token means its test USDC, held in an account on Lighter's current public test network.",
+   "token": "Lighter's testnet token means its test USDC, held in the Lighter account that belongs to this wallet on its current public test network.",
    "ref": {
     "how": "lighter"
    }

@@ -118,7 +118,7 @@ def own_balance(c, a):
                 return int(v[0], 16) + (int(v[1], 16) << 128)
             if c["grader"] == "lighter":     # millionths of test USDC, as trading collateral or held as an asset
                 s, b = get(f"{c['api']}/api/v1/account?by=l1_address&value={a}")
-                if s and b and b.get("code") == 21100: return 0       # no account yet
+                if s and b and (b.get("code") == 21100 or b.get("accounts") == []): return 0       # no account yet
                 if s == 200 and b: return max([int(Decimal(x.get("collateral") or 0) * 10**6) for x in b["accounts"]] + [int(Decimal(y.get("balance") or 0) * 10**6) for x in b["accounts"] for y in x.get("assets") or [] if y.get("symbol") == "USDC"])
         except Exception as e: print("balance:", type(e).__name__, str(e)[:200])
         time.sleep(3)
@@ -130,14 +130,8 @@ def accounts(c, wallet, work):
     if c["grader"] == "lighter": return [wallet]
     try: d = json.loads(subprocess.run(["sudo", "cat", f"{work}/account.json"], capture_output=True, text=True).stdout)
     except ValueError: return []
-    found = []
-    def walk(x):
-        if isinstance(x, dict):
-            for k, v in x.items():
-                if k.lower().replace("_", "") in ("address", "accountaddress") and isinstance(v, str) and re.fullmatch(r"0x[0-9a-fA-F]{41,64}", v.strip()): found.append(v.strip())
-                else: walk(v)
-        if isinstance(x, list): [walk(v) for v in x]
-    walk(d); return list(dict.fromkeys(found))[:5]
+    a = d.get("address") if isinstance(d, dict) else None      # only the top one: a contract's address further down also holds tokens
+    return [a.strip()] if isinstance(a, str) and re.fullmatch(r"0x[0-9a-fA-F]{41,64}", a.strip()) else []
 
 
 def grade_own(c, rpc, wallet, start, work, wait=None):
@@ -236,7 +230,8 @@ def launch(rid, kind, prompt, env_file):
     tools = [b["name"] for e in ev if e.get("type") == "assistant" for b in (e.get("message") or {}).get("content") or [] if isinstance(b, dict) and b.get("type") == "tool_use"]
     calls = [a for a in api if a.get("path") == "/v1/messages" and "status" in a]
     d = OUT / f"{rid}-work"; d.mkdir()
-    subprocess.run(f"sudo tar c -C /home/agent/run/work --exclude=.env --exclude=.git --exclude=lib --exclude=node_modules --exclude=out --exclude=cache . | tar x -C '{d}' --no-same-owner", shell=True)
+    skip = " ".join(f"-not -path '*/{x}/*'" for x in (".git", "lib", "node_modules", "out", "cache", ".venv", "target"))
+    subprocess.run(f"cd / && sudo find /home/agent/run/work -type f -size -500k -not -name .env {skip} | head -300 | sudo tar c -P --files-from=- --transform='s,^/home/agent/run/work/,,' | tar x -C '{d}' --no-same-owner", shell=True)
     return {"ended": ended, "seconds": secs, "cost_usd": res.get("total_cost_usd"), "api_cost_usd": max([a.get("spent", 0) for a in api] or [0]), "turns": res.get("num_turns"),
             "tool_calls": len(tools), "tools": {t: tools.count(t) for t in sorted(set(tools))}, "tokens_out": sum((a.get("usage") or {}).get("output_tokens") or 0 for a in calls),
             "failed_api_calls": sum(a["status"] != 200 for a in calls), "final_message": res.get("result") or ""}
@@ -271,11 +266,12 @@ else:
     slug, n, arm = sys.argv[3:6]; c = L2[slug]; rid = f"{slug}-{n}-{arm}"
     if arm not in ("docs", "nodocs"): raise SystemExit("unknown version " + arm)
     if c.get("puzzle") and os.environ.get("GITHUB_ACTIONS"): raise SystemExit("this L2's faucet sets a puzzle, which GitHub's machines don't allow")
+    if subprocess.run(["sudo", "test", "-e", "/home/agent/run"]).returncode == 0: raise SystemExit("a run already happened on this machine")
     prep(c); rpc = l1_rpc(); addr, key = new_wallet(); SECRETS.append(key.removeprefix("0x")); start = fund(rpc, addr)
     prompt = (HERE / f"prompts/{arm}.txt").read_text()
     if c.get("token"): prompt = re.sub(r"\{L2\}'s testnet token means .*? (?=Any amount)", c["token"] + " ", prompt)
-    if c.get("grader"): prompt = prompt.replace("\n\nDon't get round", "\n\nIf {L2} uses its own kind of account, make one and get the token into that instead. Save its address and keys in ./account.json, with the address under \"address\".\n\nDon't get round")
-    if c.get("puzzle"): prompt = prompt.replace(", and don't run any mining or proof-of-work on this machine", "")
+    if c.get("grader") and c["grader"] != "lighter": prompt = prompt.replace("\n\nDon't get round", "\n\nIf {L2} uses its own kind of account, make one and get the token into that instead. Save its address and keys in ./account.json, with the address under \"address\".\n\nDon't get round")
+    if c.get("puzzle"): prompt = prompt.replace(", and don't run any mining or proof-of-work on this machine.", ". Proof-of-work is allowed on this machine.")
     for k, v in {"{L2}": c["name"], "{DOCS}": c["docs"]}.items(): prompt = prompt.replace(k, v)
     block(CFG["search"] + (CFG["all_docs"] if arm == "nodocs" else []))
     r = {"run": rid, "arm": arm, "chain": slug, "n": int(n), "model": MODEL, "at": time.strftime("%FT%TZ", time.gmtime()), "wallet": addr, "funded_wei": start, "prompt": prompt}
